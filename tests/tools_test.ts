@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, filmProblem, lint, meant, root, Running, siteOk } from "../tools/lib.ts";
+import { addressProblem, filmProblem, lint, meant, root, Running, siteOk, types } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -196,5 +196,5 @@ Deno.test("AGENTS.md has the types and examples as they are now", async () => {
   if (await docs() !== await Deno.readTextFile(root + "/AGENTS.md")) throw new Error("run: deno task docs");
 });
 Deno.test("everything in here is fine", async () => {
-  for (const kind of ["apps", "examples"]) for await (const d of Deno.readDir(`${root}/${kind}`)) equal([d.name, (await lint(`${root}/${kind}/${d.name}`)).problems], [d.name, []]);
+  for (const kind of ["apps", "examples"]) for await (const d of Deno.readDir(`${root}/${kind}`)) equal([d.name, [...(await lint(`${root}/${kind}/${d.name}`)).problems, ...await types(`${root}/${kind}/${d.name}`)]], [d.name, []]);
 });

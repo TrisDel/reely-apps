@@ -22,7 +22,7 @@ function gameIn(tube: Tube): Game | undefined {
 }
 
 /** The games; first as the channel lists them, then with their dates. */
-async function* games(): AsyncGenerator<Game[]> {
+async function* games(): AsyncGenerator<Game[], void> {
   const found = new Map<string, Game>();
   for (const tube of await youtube.channel(CHANNEL, 250)) {
     const g = gameIn(tube);
@@ -58,7 +58,7 @@ function rows(all: Game[]): Row[] {
 
 let kept: { at: number; games: Game[] } | undefined;
 /** Asked again after ten minutes; searching uses the same list. */
-async function* list(): AsyncGenerator<Game[]> {
+async function* list(): AsyncGenerator<Game[], void> {
   if (kept && Date.now() - kept.at < 600_000) { yield kept.games; return; }
   for await (const all of games()) {
     kept = { at: Date.now(), games: all };

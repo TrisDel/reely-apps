@@ -33,7 +33,7 @@ const same = (x: Game, y: Game) => {
 };
 
 /** The evenings, newest first; more often as the chapters come in. */
-async function* evenings(): AsyncGenerator<Evening[]> {
+async function* evenings(): AsyncGenerator<Evening[], void> {
   const days = new Map<number, Evening>();
   for (const tube of await youtube.channel(CHANNEL, 200)) {
     const day = dayOf(tube.title);
@@ -88,7 +88,7 @@ function row(e: Evening): Row {
 
 let kept: { at: number; rows: Row[] } | undefined;
 /** Asked again after ten minutes; searching uses the same list. */
-async function* rows(): AsyncGenerator<Row[]> {
+async function* rows(): AsyncGenerator<Row[], void> {
   if (kept && Date.now() - kept.at < 600_000) { yield kept.rows; return; }
   let all: Row[] = [];
   for await (const e of evenings()) yield all = e.map(row);
