@@ -1,7 +1,7 @@
 {
   "id": "nfl",
   "name": "NFL",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "reely": 2,
   "about": "Game highlights",
   "more": "The highlights of every game, week by week. It never shows the score. The videos come from the NFL's channel on YouTube.",
