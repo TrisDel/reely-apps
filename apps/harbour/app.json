@@ -1,0 +1,11 @@
+{
+  "id": "harbour",
+  "name": "Harbour",
+  "version": "1.0.0",
+  "reely": 1,
+  "about": "What it is, short",
+  "more": "What's in it, in a sentence or two.",
+  "by": "your name",
+  "licence": "MIT",
+  "sites": ["example.org"]
+}
