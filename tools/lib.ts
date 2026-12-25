@@ -86,7 +86,7 @@ export async function lint(folder: string): Promise<Found> {
   if (a.more !== undefined) words("more", 200, " on the page where it's added");
   words("by", 60);
   if (typeof a.version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(a.version)) problems.push('app.json: "version" is three numbers: "1.0.0".');
-  if (a.reely !== 1 && a.reely !== 2) problems.push('app.json: "reely" has to be 1, or 2 for an app that uses YouTube or plays a part of a film (from, to).');
+  if (![1, 2, 3].includes(a.reely as number)) problems.push('app.json: "reely" has to be 1, 2 for an app that uses YouTube or plays a part of a film (from, to), or 3 when home gives its page bit by bit (yield).');
   if (typeof a.licence !== "string") problems.push('app.json: "licence" is missing. Any open-source licence is fine: "MIT", for example.');
   else if (!LICENCES.includes(a.licence)) problems.push(`app.json: "${a.licence}" isn't a licence we know. One of: ${LICENCES.join(", ")}.`);
   if (!Array.isArray(a.sites) || a.sites.length < 1 || a.sites.length > 10) problems.push('app.json: "sites" names the one to ten websites the app reaches: ["archive.org"].');
@@ -94,8 +94,9 @@ export async function lint(folder: string): Promise<Found> {
 
   // main.ts
   const code = await Deno.readTextFile(folder + "/main.ts");
+  if (/\basync\s*\*\s*home\b|\bhome\s*:\s*async\s+function\s*\*/.test(code) && Number(a.reely) < 3) problems.push('main.ts gives its page bit by bit (yield): that takes "reely": 3 in app.json.');
   if (/\byoutube\s*\.\s*(channel|video)\b|\byoutube\s*:/.test(code)) {
-    if (a.reely !== 2) problems.push('main.ts uses YouTube: that takes "reely": 2 in app.json.');
+    if (Number(a.reely) < 2) problems.push('main.ts uses YouTube: that takes "reely": 2 in app.json.');
     if (!Array.isArray(a.sites) || !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
   }
   if (code.length > 200_000) problems.push(`main.ts is ${Math.round(code.length / 1000)} kB: 200 is the most.`);
@@ -170,6 +171,9 @@ export class Running {
   #youtube = false;
   #helping = 0;
   can: string[] = [];
+  /** How long until the first rows of home, when it gives them bit by bit. */
+  firstMs?: number;
+  #homeAt = 0;
   log: string[] = [];
   #child: Deno.ChildProcess;
   #writer: WritableStreamDefaultWriter<Uint8Array>;
@@ -204,6 +208,7 @@ export class Running {
             .then((r) => this.#writer.write(new TextEncoder().encode(JSON.stringify({ got: o.want, ...r }) + "\n")))
             .catch(() => {/* it's gone */}).finally(() => this.#helping--);
         }
+        else if ("part" in o) this.firstMs ??= Math.round(performance.now() - this.#homeAt);
         else { this.#waiting.get(o.id)?.(o); this.#waiting.delete(o.id); }
       }),
       lines(child.stderr, (l) => { if (l.trim() && this.log.length < 200) this.log.push(l.length > 300 ? l.slice(0, 300) + " …" : l); }),
@@ -243,6 +248,7 @@ export class Running {
   async ask(what: string, of?: string, ms = 30000): Promise<{ answer?: unknown; error?: string; ms: number }> {
     const id = ++this.#last, from = performance.now();
     if (this.ended) return { error: "it stopped", ms: 0 };
+    if (what === "home") { this.#homeAt = from; this.firstMs = undefined; }
     const got = new Promise<{ answer?: unknown; error?: string }>((yes) => this.#waiting.set(id, yes));
     let timer: ReturnType<typeof setTimeout> | undefined;
     // While it waits for YouTube the clock stands still, as on the box.

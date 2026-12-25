@@ -31,7 +31,7 @@ app({
 | <img src="apps/old-films/icon.png" width="78" alt=""> | **Old Films** | Films up to 1930 from the Internet Archive |
 
 On your TV you'll find them on the Apps page, under **From the store** (you
-need reely 0.38 or newer, and 0.39 for NBA and NFL).
+need reely 0.38 or newer, and 0.39.1 for the newest NBA and NFL).
 
 ## 🛠️ Make one
 

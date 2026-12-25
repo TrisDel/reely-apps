@@ -1,8 +1,8 @@
 {
   "id": "nba",
   "name": "NBA",
-  "version": "1.0.1",
-  "reely": 2,
+  "version": "1.1.0",
+  "reely": 3,
   "about": "Short game recaps",
   "more": "Every game of the last few evenings in two or three minutes, or the whole evening in one video. It never shows the score. The videos come from the NBA's channel on YouTube.",
   "by": "reely",

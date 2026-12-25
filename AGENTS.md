@@ -37,7 +37,7 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1`, or `2` when it shows YouTube or plays a part of a film |
+| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
@@ -87,8 +87,10 @@ export type Page = {
   rows?: Row[];
 };
 export type App = {
-  /** The first page. */
-  home: () => Row[] | Promise<Row[]>;
+  /** The first page. When it takes a while, give what you have so far with
+   * async *home() { yield some; … yield all; }: each time the whole page as it
+   * is by then ("reely": 3). */
+  home: () => Row[] | Promise<Row[]> | AsyncGenerator<Row[], void>;
   search?: (text: string) => Card[] | Promise<Card[]>;
   open?: (id: string) => Page | Promise<Page>;
   play?: (id: string) => Film | Promise<Film>;
@@ -147,7 +149,8 @@ for the videos you need; reely remembers the answers. On your own computer
 3. **Up to 20 rows of 60 cards.** Every `id` in a row is there once.
 4. **Be quick.** Ask for things at the same time (`Promise.all`), and give each
    request a limit (`AbortSignal.timeout(20000)`). After 30 seconds reely
-   stops the app and says it didn't answer.
+   stops the app and says it didn't answer. If your first page takes a while,
+   show what you have so far: `async *home() { yield some; … yield all; }`.
 5. **When something's wrong**, throw. The TV says "My App didn't answer". For
    a sentence of your own: `throw new Say("This film isn't there any more.")`.
    What you `console.log` goes to reely's log.

@@ -8,7 +8,7 @@ const DAY = /(january|february|march|april|may|june|july|august|september|octobe
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 
 type Game = { a: string; b: string; word: string };
-type Evening = { day: Date; recap?: Tube; best?: Tube; chapters: Chapter[]; full: { game: Game; tube: Tube }[] };
+type Evening = { day: Date; recap?: Tube; best?: Tube; chapters: Chapter[]; waiting?: boolean; full: { game: Game; tube: Tube }[] };
 
 /** "… | December 22, 2026": the day of the games. */
 function dayOf(title: string): Date | undefined {
@@ -32,7 +32,8 @@ const same = (x: Game, y: Game) => {
   return (is(x.a, y.a) && is(x.b, y.b)) || (is(x.a, y.b) && is(x.b, y.a));
 };
 
-async function evenings(): Promise<Evening[]> {
+/** The evenings, newest first; more often as the chapters come in. */
+async function* evenings(): AsyncGenerator<Evening[]> {
   const days = new Map<number, Evening>();
   for (const tube of await youtube.channel(CHANNEL, 200)) {
     const day = dayOf(tube.title);
@@ -45,10 +46,17 @@ async function evenings(): Promise<Evening[]> {
     days.set(day.getTime(), e);
   }
   const last = [...days.values()].filter((e) => e.recap || e.full.length).sort((x, y) => y.day.getTime() - x.day.getTime()).slice(0, EVENINGS);
-  await Promise.all(last.map(async (e) => {
-    if (e.recap) e.chapters = await youtube.video(e.recap.id).then((v) => v.chapters, (why) => (console.log("no chapters:", String(why)), []));
-  }));
-  return last;
+  // The whole evening can be watched right away. Every recap is asked for its
+  // chapters at once, and the games join it, the newest evening first.
+  const asked = last.map((e) => e.recap ? youtube.video(e.recap.id).then((v) => v.chapters, (why) => (console.log("no chapters:", String(why)), [])) : []);
+  for (const e of last) e.waiting = !!e.recap;
+  yield last;
+  for (const [i, e] of last.entries()) {
+    if (!e.waiting) continue;
+    e.chapters = await asked[i];
+    e.waiting = false;
+    yield last;
+  }
 }
 
 const part = (tube: Tube, from = 0, to = 0) => `${tube.id}:${Math.floor(from)}:${Math.ceil(to)}`;
@@ -67,6 +75,7 @@ function row(e: Evening): Row {
       art: e.full.find((f) => same(f.game, game))?.tube.art ?? e.recap!.art,
     }));
   }
+  if (e.waiting) return { title: long(e.day), items };
   // No recap yet, or one without chapters: the longer videos of each game.
   if (!games.length)
     for (const { game, tube } of e.full)
@@ -77,27 +86,27 @@ function row(e: Evening): Row {
   return { title: long(e.day), items };
 }
 
-let kept: { at: number; rows: Promise<Row[]> } | undefined;
+let kept: { at: number; rows: Row[] } | undefined;
 /** Asked again after ten minutes; searching uses the same list. */
-function rows(): Promise<Row[]> {
-  if (!kept || Date.now() - kept.at > 600_000) {
-    const now = { at: Date.now(), rows: evenings().then((all) => all.map(row)) };
-    now.rows.catch(() => { if (kept === now) kept = undefined; });
-    kept = now;
-  }
-  return kept.rows;
+async function* rows(): AsyncGenerator<Row[]> {
+  if (kept && Date.now() - kept.at < 600_000) { yield kept.rows; return; }
+  let all: Row[] = [];
+  for await (const e of evenings()) yield all = e.map(row);
+  kept = { at: Date.now(), rows: all };
 }
 
 app({
-  home: async () => {
-    const all = await rows();
-    if (!all.length) throw new Say("There are no new games at the moment.");
-    return all;
+  async *home() {
+    let some = false;
+    for await (const now of rows()) if (now.length) { some = true; yield now; }
+    if (!some) throw new Say("There are no new games at the moment.");
   },
   search: async (text) => {
     const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
     if (!words.length) return [];
-    return (await rows()).flatMap((r) => r.items).filter((c) => words.every((w) => c.title.toLowerCase().includes(w)));
+    let all: Row[] = [];
+    for await (const now of rows()) all = now;
+    return all.flatMap((r) => r.items).filter((c) => words.every((w) => c.title.toLowerCase().includes(w)));
   },
   play: (id) => {
     const [tube, from, to] = id.split(":");

@@ -21,7 +21,8 @@ function gameIn(tube: Tube): Game | undefined {
   return { a: name(m[1]), b: name(m[2]), week, tube };
 }
 
-async function games(): Promise<Game[]> {
+/** The games; first as the channel lists them, then with their dates. */
+async function* games(): AsyncGenerator<Game[]> {
   const found = new Map<string, Game>();
   for (const tube of await youtube.channel(CHANNEL, 250)) {
     const g = gameIn(tube);
@@ -31,6 +32,7 @@ async function games(): Promise<Game[]> {
     if (!was || long(tube) < long(was.tube)) found.set(key, g);
   }
   const all = [...found.values()];
+  yield all;
   // The list only knows roughly when a video came. Exactly takes a few
   // seconds each, so after a while it goes on without; reely keeps what it
   // found, and the next time they're all there.
@@ -40,7 +42,7 @@ async function games(): Promise<Game[]> {
     new Promise((yes) => { timer = setTimeout(yes, 15000); }),
   ]);
   clearTimeout(timer);
-  return all;
+  yield all;
 }
 
 function rows(all: Game[]): Row[] {
@@ -54,27 +56,28 @@ function rows(all: Game[]): Row[] {
   ].filter((r) => r.items.length);
 }
 
-let kept: { at: number; games: Promise<Game[]> } | undefined;
+let kept: { at: number; games: Game[] } | undefined;
 /** Asked again after ten minutes; searching uses the same list. */
-function list(): Promise<Game[]> {
-  if (!kept || Date.now() - kept.at > 600_000) {
-    const now = { at: Date.now(), games: games() };
-    now.games.catch(() => { if (kept === now) kept = undefined; });
-    kept = now;
+async function* list(): AsyncGenerator<Game[]> {
+  if (kept && Date.now() - kept.at < 600_000) { yield kept.games; return; }
+  for await (const all of games()) {
+    kept = { at: Date.now(), games: all };
+    yield all;
   }
-  return kept.games;
 }
 
 app({
-  home: async () => {
-    const all = rows(await list());
-    if (!all.length) throw new Say("There are no new games at the moment.");
-    return all;
+  async *home() {
+    for await (const now of list()) {
+      if (!now.length) throw new Say("There are no new games at the moment.");
+      yield rows(now);
+    }
   },
   search: async (text) => {
     const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
     if (!words.length) return [];
-    return (await list()).filter((g) => words.every((w) => g.tube.title.split("|")[0].toLowerCase().includes(w)))
+    const { value: all } = await list().next();       // the names are enough, no need to wait for the dates
+    return (all ?? []).filter((g) => words.every((w) => g.tube.title.split("|")[0].toLowerCase().includes(w)))
       .map((g) => rows([g])[0].items[0]);
   },
   play: (id) => ({ youtube: id }),

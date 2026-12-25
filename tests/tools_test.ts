@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 3 }, "has to be 1"], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 4 }, "has to be 1"], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -137,6 +137,9 @@ Deno.test("NBA and NFL: the evenings, the weeks, and no scores", async () => {
   const rows = async (id: string, what = "home", of?: string) => { const app = await Running.start(`${root}/apps/${id}`, ["youtube.com"]); try { return (await app.ask(what, of)).answer; } finally { await app.stop(); } };
   type R = { title: string; items: { id: string; title: string; sub: string; art: string }[] }[];
   const nba = await rows("nba") as R, nfl = await rows("nfl") as R;
+  // Bit by bit: the whole evenings first.
+  const bits = await Running.start(`${root}/apps/nba`, ["youtube.com"]);
+  try { await bits.ask("home"); equal(bits.firstMs !== undefined, true); } finally { await bits.stop(); }
   equal(nba.map((r) => r.title), ["Tuesday 22 December", "Monday 21 December", "Sunday 20 December"]);
   equal(nba[0].items.map((c) => c.title), ["All games of the night", "Raptors at Wizards", "Pistons at Thunder", "Mavericks at Warriors", "Best plays of the night"]);
   equal([nba[0].items[1].sub, nba[0].items[1].art], ["Tue 22 Dec · 3 min", "https://i.ytimg.com/vi/raptorsWiz1/hqdefault.jpg"]);

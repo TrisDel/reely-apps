@@ -41,8 +41,8 @@ export async function check(folder: string, say: (line: string) => void = () => 
     problems.push(...lookAtRows(home.answer, "home", sites));
     const rows = (Array.isArray(home.answer) ? home.answer : []) as Row[], cards = rows.flatMap((r) => r.items ?? []).filter((c) => c?.id);
     if (!cards.length) problems.push("home: there's nothing on its first page.");
-    seen.push(`home: ${rows.length} rows, ${cards.length} cards, in ${home.ms} ms`);
-    if (home.ms > 10000) notes.push(`home took ${Math.round(home.ms / 1000)} seconds: people see "Loading…" that long.`);
+    seen.push(`home: ${rows.length} rows, ${cards.length} cards, in ${home.ms} ms${app.firstMs === undefined ? "" : `, the first after ${app.firstMs} ms`}`);
+    if ((app.firstMs ?? home.ms) > 10000) notes.push(`home took ${Math.round((app.firstMs ?? home.ms) / 1000)} seconds: people see "Loading…" that long.`);
     const some = [...new Map([cards[0], cards[Math.floor(cards.length / 2)], cards[cards.length - 1]].filter(Boolean).map((c) => [c.id, c])).values()];
     const art = cards.find((c) => c.art)?.art;
     if (art && !addressProblem(art, sites)) { const w = await reach(art, "picture"); if (w) problems.push(w + "."); }
@@ -98,7 +98,7 @@ async function tryIt(folder: string, what = "home", of?: string) {
       console.log(page);
       rows(more ?? []);
     } else console.log(r.answer);
-    console.log(`\n${r.ms} ms. It can: ${app.can.join(", ")}.`);
+    console.log(`\n${r.ms} ms${app.firstMs === undefined ? "" : `, the first rows after ${app.firstMs} ms`}. It can: ${app.can.join(", ")}.`);
     return 0;
   } finally { await app.stop(); }
 }
