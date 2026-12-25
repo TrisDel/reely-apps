@@ -3,9 +3,11 @@
   "name": "Harbour",
   "version": "1.0.0",
   "reely": 1,
-  "about": "What it is, short",
+  "about": "A trial",
   "more": "What's in it, in a sentence or two.",
-  "by": "your name",
+  "by": "trial",
   "licence": "MIT",
-  "sites": ["example.org"]
+  "sites": [
+    "archive.org"
+  ]
 }
