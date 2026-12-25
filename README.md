@@ -28,9 +28,8 @@ app({
 |---|---|---|
 | <img src="apps/old-films/icon.png" width="78" alt=""> | **Old Films** | Films up to 1930 from the Internet Archive |
 
-> [!NOTE]
-> The store page in reely itself is being built. Until it's there, this is
-> where apps are made and checked, and Old Films comes along with reely.
+On your TV you'll find them on the Apps page, under **From the store** (you
+need reely 0.38 or newer).
 
 ## 🛠️ Make one
 
@@ -46,25 +45,24 @@ test its own work with `try` and `check`.
 
 ## ✅ What happens when you send one in
 
-GitHub runs the app the way reely does and writes down what it found: which
-websites it reaches, whether its films really open, and anything odd in the
-code. Then a person looks at it. **Nothing gets in by itself.**
+GitHub runs the app in the same way reely does, and writes a short report. It
+says which websites the app connects to, whether its films can be opened, and
+whether there's anything unusual in the code. After that, a person decides.
+**Nothing gets into the store automatically.**
 
 It has to be open source (any licence), and may only show what's free to
 show. The rules are in [AGENTS.md](AGENTS.md#the-rules).
 
 ## 🔒 Is it safe to add an app?
 
-- An app reaches **only the websites it names**, and reely shows those before
-  you add it.
-- It can't see your films, your files or anything else at home.
-- Every app here was looked at by a person.
-
-And once the store page is there:
-
-- The list is signed: a box refuses an app that was changed afterwards.
-- An app that turns out to be bad is taken back with a line in
-  `pulled.json`, and stops on every box that has it.
+- An app can **only connect to the websites it names**, and reely shows you
+  which ones before you add it.
+- It can't see your films, your files or anything else on your home network.
+- A person looks at every app before it gets into the store.
+- The list of apps is signed, so a box refuses an app that was changed
+  afterwards.
+- If an app turns out to be bad, we take it out of the store with a line in
+  `pulled.json`. It then stops working on every box that has it.
 
 Found something wrong with an app? [Open an issue](https://github.com/TrisDel/reely-apps/issues).
 
