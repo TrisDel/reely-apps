@@ -139,40 +139,42 @@ as on the box. If you meet `NotCapable: Requires net access to "x"`, add
 
 ## Examples
 
-**The smallest**: a list that never changes (`examples/open-films`).
+**The smallest**: a list that never changes (`examples/three-films`).
 
-<!-- examples/open-films/app.json -->
+<!-- examples/three-films/app.json -->
 ```json
 {
-  "id": "open-films",
-  "name": "Open Films",
+  "id": "three-films",
+  "name": "Three Films",
   "version": "1.0.0",
   "reely": 1,
-  "about": "Made with Blender",
-  "more": "Short films by the Blender studio, free to watch and share.",
+  "about": "The smallest app",
+  "more": "Three old films from the Prelinger Archives: an example of how little an app can be.",
   "by": "reely",
   "licence": "MIT",
-  "sites": ["download.blender.org"]
+  "sites": ["archive.org"]
 }
 ```
-<!-- /examples/open-films/app.json -->
-<!-- examples/open-films/main.ts -->
+<!-- /examples/three-films/app.json -->
+<!-- examples/three-films/main.ts -->
 ```ts
 // The smallest app there is: a list that never changes, and where each film
 // is. home is the only answer an app has to have; play makes it useful.
 import { app, video } from "reely";
 
-const films = [
-  { id: "bunny", title: "Big Buck Bunny", sub: "2008", seconds: 596, file: "peach/bigbuckbunny_movies/big_buck_bunny_480p_h264.mov" },
-  { id: "sintel", title: "Sintel", sub: "2010", seconds: 888, file: "durian/movies/Sintel.2010.720p.mkv" },
-];
-
 app({
-  home: () => [{ title: "Films", items: films.map(({ file: _, ...film }) => video(film)) }],
-  play: (id) => ({ url: "https://download.blender.org/" + films.find((f) => f.id === id)!.file }),
+  home: () => [{
+    title: "Films",
+    items: [
+      video({ id: "TimeSave1936", title: "Time Savers for House Makers", sub: "1936" }),
+      video({ id: "Children1940", title: "The Children Must Learn", sub: "1940" }),
+      video({ id: "Tomorrow1954", title: "Tomorrow's Drivers", sub: "1954" }),
+    ],
+  }],
+  play: (id) => ({ url: `https://archive.org/download/${id}/${id}_edit.mp4` }),
 });
 ```
-<!-- /examples/open-films/main.ts -->
+<!-- /examples/three-films/main.ts -->
 
 **A website with an API, and a search** (`examples/time-capsule`).
 

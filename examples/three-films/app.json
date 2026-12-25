@@ -1,0 +1,11 @@
+{
+  "id": "three-films",
+  "name": "Three Films",
+  "version": "1.0.0",
+  "reely": 1,
+  "about": "The smallest app",
+  "more": "Three old films from the Prelinger Archives: an example of how little an app can be.",
+  "by": "reely",
+  "licence": "MIT",
+  "sites": ["archive.org"]
+}
