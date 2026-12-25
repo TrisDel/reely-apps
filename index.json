@@ -1,7 +1,45 @@
 {
  "format": 1,
- "serial": 1798219073,
+ "serial": 1798230950,
  "apps": [
+  {
+   "id": "nba",
+   "name": "NBA",
+   "version": "1.0.0",
+   "reely": 2,
+   "about": "Short game recaps",
+   "more": "Every game of the last few evenings in two or three minutes, or the whole evening in one video. It never shows the score. The videos come from the NBA's channel on YouTube.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "youtube.com"
+   ],
+   "path": "apps/nba/1.0.0",
+   "files": {
+    "app.json": "156df73eea5f3a36fb88073a55719061e761863570ef47b76510dafb0203cc0c",
+    "main.ts": "9b5298f1c12c91a56ca74457ca9657970cc0d88776d2b72818e132a45f9be6dd",
+    "icon.png": "fe6b5ddc0e5392f9adde4476d2b7d43bfe54b518ab078957233989daee72c6ab"
+   }
+  },
+  {
+   "id": "nfl",
+   "name": "NFL",
+   "version": "1.0.0",
+   "reely": 2,
+   "about": "Game highlights",
+   "more": "The highlights of every game, week by week. It never shows the score. The videos come from the NFL's channel on YouTube.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "youtube.com"
+   ],
+   "path": "apps/nfl/1.0.0",
+   "files": {
+    "app.json": "9c2a22eca205227bfa82c0d98770940b4b85624c48a2b3e1419e637b8259d1ca",
+    "main.ts": "b06577c452322a77f777ab3e090b4bb99b2e766636bf800ac1797d576e922f43",
+    "icon.png": "10869ddeda5acbf3b758875f9c86a83b17463794ecafe01eca06e6b3bc0cd54d"
+   }
+  },
   {
    "id": "old-films",
    "name": "Old Films",
