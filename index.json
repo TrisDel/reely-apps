@@ -1,0 +1,26 @@
+{
+ "format": 1,
+ "serial": 1798216524,
+ "apps": [
+  {
+   "id": "old-films",
+   "name": "Old Films",
+   "version": "1.0.0",
+   "reely": 1,
+   "about": "Free, from long ago",
+   "more": "Silent films, comedies and thrillers from the Internet Archive, free to watch. No account needed.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "archive.org"
+   ],
+   "path": "apps/old-films/1.0.0",
+   "files": {
+    "app.json": "752cb2bc2bfb4363d42fda245b5b3d15919727f3d50500b318723356dae30699",
+    "main.ts": "96f6b8ee4906840a368bff36f468b61c9522770c3e183b7f8540dbc71c72d160",
+    "icon.png": "011b0deaac7fdf8859d49fa82bd6b76a4ad9879d3d126dfaae9166cca7ef44ea"
+   }
+  }
+ ],
+ "pulled": []
+}
