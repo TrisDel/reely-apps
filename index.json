@@ -1,11 +1,11 @@
 {
  "format": 1,
- "serial": 1798230950,
+ "serial": 1798231895,
  "apps": [
   {
    "id": "nba",
    "name": "NBA",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "reely": 2,
    "about": "Short game recaps",
    "more": "Every game of the last few evenings in two or three minutes, or the whole evening in one video. It never shows the score. The videos come from the NBA's channel on YouTube.",
@@ -14,17 +14,17 @@
    "sites": [
     "youtube.com"
    ],
-   "path": "apps/nba/1.0.0",
+   "path": "apps/nba/1.0.1",
    "files": {
-    "app.json": "156df73eea5f3a36fb88073a55719061e761863570ef47b76510dafb0203cc0c",
+    "app.json": "e47dae6b14c506ef5071cda63f46e47a061fb5c3ac9887fc5215bd18381ea7f7",
     "main.ts": "9b5298f1c12c91a56ca74457ca9657970cc0d88776d2b72818e132a45f9be6dd",
-    "icon.png": "fe6b5ddc0e5392f9adde4476d2b7d43bfe54b518ab078957233989daee72c6ab"
+    "icon.png": "f846c688651e0b8567b5a01e844f1c049c89b3ba5cc8b45a48e54cb09a3e617a"
    }
   },
   {
    "id": "nfl",
    "name": "NFL",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "reely": 2,
    "about": "Game highlights",
    "more": "The highlights of every game, week by week. It never shows the score. The videos come from the NFL's channel on YouTube.",
@@ -33,11 +33,11 @@
    "sites": [
     "youtube.com"
    ],
-   "path": "apps/nfl/1.0.0",
+   "path": "apps/nfl/1.0.1",
    "files": {
-    "app.json": "9c2a22eca205227bfa82c0d98770940b4b85624c48a2b3e1419e637b8259d1ca",
+    "app.json": "9529ee796c9b34767766a39ce2b6a37aa2e3806a6b68b5b62945359c9c547546",
     "main.ts": "b06577c452322a77f777ab3e090b4bb99b2e766636bf800ac1797d576e922f43",
-    "icon.png": "10869ddeda5acbf3b758875f9c86a83b17463794ecafe01eca06e6b3bc0cd54d"
+    "icon.png": "b1196ef1f2d137da1ec88f4624eb44ec31b9de32f0be82a13f31dd1dd05913c2"
    }
   },
   {
