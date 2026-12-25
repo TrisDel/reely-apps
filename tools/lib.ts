@@ -46,6 +46,7 @@ export function addressProblem(url: unknown, sites: string[]): string {
   const u = new URL(url);
   if (u.protocol !== "https:") return `${url} has to start with https://`;
   if (u.port || u.username || u.password) return `${url} may not have a port or a sign-in in it`;
+  if (u.hostname === "i.ytimg.com" && sites.includes("youtube.com")) return "";       // YouTube's pictures
   if (!sites.some((s) => u.hostname === s || u.hostname.endsWith("." + s)))
     return `${u.hostname} isn't one of the app's sites (${sites.join(", ")}): add it to "sites" in app.json`;
   return "";
@@ -85,7 +86,7 @@ export async function lint(folder: string): Promise<Found> {
   if (a.more !== undefined) words("more", 200, " on the page where it's added");
   words("by", 60);
   if (typeof a.version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(a.version)) problems.push('app.json: "version" is three numbers: "1.0.0".');
-  if (a.reely !== 1) problems.push('app.json: "reely" has to be 1 (the version of what reely offers to apps).');
+  if (a.reely !== 1 && a.reely !== 2) problems.push('app.json: "reely" has to be 1, or 2 for an app that uses YouTube or plays a part of a film (from, to).');
   if (typeof a.licence !== "string") problems.push('app.json: "licence" is missing. Any open-source licence is fine: "MIT", for example.');
   else if (!LICENCES.includes(a.licence)) problems.push(`app.json: "${a.licence}" isn't a licence we know. One of: ${LICENCES.join(", ")}.`);
   if (!Array.isArray(a.sites) || a.sites.length < 1 || a.sites.length > 10) problems.push('app.json: "sites" names the one to ten websites the app reaches: ["archive.org"].');
@@ -93,6 +94,10 @@ export async function lint(folder: string): Promise<Found> {
 
   // main.ts
   const code = await Deno.readTextFile(folder + "/main.ts");
+  if (/\byoutube\s*\.\s*(channel|video)\b|\byoutube\s*:/.test(code)) {
+    if (a.reely !== 2) problems.push('main.ts uses YouTube: that takes "reely": 2 in app.json.');
+    if (!Array.isArray(a.sites) || !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
+  }
   if (code.length > 200_000) problems.push(`main.ts is ${Math.round(code.length / 1000)} kB: 200 is the most.`);
   for (const m of code.matchAll(/(?:^|[;\n])\s*(?:import|export)\b[^;\n]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g))
     if ((m[1] ?? m[2]) !== "reely") problems.push(`main.ts imports "${m[1] ?? m[2]}". An app is one file and imports only "reely".`);
@@ -137,7 +142,33 @@ const big = (code: string) => {        // String.fromCharCode takes only so many
   return "data:application/typescript;base64," + btoa(s);
 };
 
+/** Is yt-dlp here? */
+export async function canAskYouTube(): Promise<boolean> {
+  try { await new Deno.Command(ytdlp(), { args: ["--version"], stdin: "null", stdout: "null", stderr: "null" }).output(); return true; } catch { return false; }
+}
+const ytdlp = () => Deno.env.get("REEL_YTDLP") ?? "yt-dlp";
+
+/** What an app asks of YouTube, as reely does it on the box (src/videos/YouTubeSource.cpp): yt-dlp looks. */
+async function askYouTube(o: { what?: string; of?: string; count?: number }): Promise<unknown> {
+  const of = String(o.of), list = o.what === "channel";
+  if (list ? !/^(UC[\w-]{22}|@[\w.·-]{2,60})$/u.test(of) : o.what !== "video" || !/^[\w-]{11}$/.test(of)) throw new Error(`"${of}" is no channel ("@name") or video`);
+  const args = list
+    ? ["--flat-playlist", "--extractor-args", "youtubetab:approximate_date", "--playlist-end", String(Math.min(300, Math.max(1, Number(o.count) || 30))), "--",
+      `https://www.youtube.com/${of.startsWith("@") ? of : "channel/" + of}/videos`]
+    : ["--no-playlist", "--ignore-no-formats-error", "--", "https://www.youtube.com/watch?v=" + of];
+  if (!await canAskYouTube()) throw new Error("yt-dlp isn't here; an app that uses YouTube needs it (https://github.com/yt-dlp/yt-dlp)");
+  const r = await new Deno.Command(ytdlp(), { args: ["--skip-download", "--no-warnings", "--dump-json", ...args], stdin: "null", stdout: "piped", stderr: "piped" }).output();
+  const lines = new TextDecoder().decode(r.stdout).split("\n").filter((l) => l).map((l) => JSON.parse(l));
+  if (!lines.length) throw new Error("YouTube: " + (new TextDecoder().decode(r.stderr).trim().split("\n").pop() || "no answer").slice(0, 300));
+  if (list) return lines.filter((v) => /^[\w-]{11}$/.test(v.id) && v.title && !String(v.url).includes("/shorts/"))
+    .map((v) => ({ id: v.id, title: v.title, art: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, seconds: v.duration ?? undefined, about: v.timestamp ?? undefined }));
+  const v = lines[0];
+  return { title: v.title, seconds: v.duration, at: v.timestamp, chapters: (v.chapters ?? []).map((c: { title: string; start_time: number; end_time: number }) => ({ title: c.title, from: c.start_time, to: c.end_time })) };
+}
+
 export class Running {
+  #youtube = false;
+  #helping = 0;
   can: string[] = [];
   log: string[] = [];
   #child: Deno.ChildProcess;
@@ -167,6 +198,12 @@ export class Running {
         if (at < 0) return;
         const o = JSON.parse(l.slice(at + 7));
         if (o.can) this.can = o.can;
+        else if (o.want !== undefined) {
+          this.#helping++;
+          (this.#youtube ? askYouTube(o) : Promise.reject(new Error('"youtube.com" isn\'t in "sites"'))).then((answer) => ({ answer }), (e) => ({ error: (e as Error).message }))
+            .then((r) => this.#writer.write(new TextEncoder().encode(JSON.stringify({ got: o.want, ...r }) + "\n")))
+            .catch(() => {/* it's gone */}).finally(() => this.#helping--);
+        }
         else { this.#waiting.get(o.id)?.(o); this.#waiting.delete(o.id); }
       }),
       lines(child.stderr, (l) => { if (l.trim() && this.log.length < 200) this.log.push(l.length > 300 ? l.slice(0, 300) + " …" : l); }),
@@ -197,7 +234,9 @@ export class Running {
       cwd: dir, clearEnv: true, env: { HOME: dir, DENO_DIR: dir + "/deno", DENO_NO_UPDATE_CHECK: "1", NO_COLOR: "1" },
       stdin: "piped", stdout: "piped", stderr: "piped",
     }).spawn();
-    return new Running(child, dir);
+    const running = new Running(child, dir);
+    running.#youtube = sites.includes("youtube.com");
+    return running;
   }
 
   /** What it answers, or why it doesn't. */
@@ -206,10 +245,14 @@ export class Running {
     if (this.ended) return { error: "it stopped", ms: 0 };
     const got = new Promise<{ answer?: unknown; error?: string }>((yes) => this.#waiting.set(id, yes));
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const late = new Promise<{ error: string }>((yes) => { timer = setTimeout(() => yes({ error: `no answer within ${ms / 1000} seconds` }), ms); });
+    // While it waits for YouTube the clock stands still, as on the box.
+    let left = ms;
+    const late = new Promise<{ error: string }>((yes) => {
+      timer = setInterval(() => { if (this.#helping) left = ms; else if ((left -= 100) <= 0) yes({ error: `no answer within ${ms / 1000} seconds` }); }, 100);
+    });
     try { await this.#writer.write(new TextEncoder().encode(JSON.stringify({ id, ask: what, of }) + "\n")); } catch { /* ended says so */ }
     const r = await Promise.race([got, late]);
-    clearTimeout(timer);
+    clearInterval(timer);
     return { ...r, ms: Math.round(performance.now() - from) };
   }
 
@@ -224,6 +267,18 @@ export class Running {
 // ---- looking at an answer ---------------------------------------------------
 type Any = Record<string, unknown>;
 const isObject = (v: unknown): v is Any => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** What play answers: { url } or { youtube }, and maybe a part of it. */
+export function filmProblem(f: unknown, sites: string[]): string {
+  if (!isObject(f)) return "it has to give { url } or { youtube }";
+  const p: string[] = [];
+  unknown(f, ["url", "youtube", "from", "to"], "the answer", p);
+  if (p.length) return p[0].replace(/\.$/, "");
+  for (const k of ["from", "to"]) if (f[k] !== undefined && !(typeof f[k] === "number" && (f[k] as number) >= 0)) return `"${k}" is a number of seconds`;
+  if (f.youtube === undefined) return addressProblem(f.url, sites);
+  if (typeof f.youtube !== "string" || !/^[\w-]{11}$/.test(f.youtube)) return `${JSON.stringify(f.youtube)} is no YouTube video's id`;
+  return sites.includes("youtube.com") ? "" : 'add "youtube.com" to "sites" in app.json';
+}
 
 export function lookAtCard(c: unknown, where: string, sites: string[]): string[] {
   const p: string[] = [];

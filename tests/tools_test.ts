@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, lint, meant, root, siteOk } from "../tools/lib.ts";
+import { addressProblem, filmProblem, lint, meant, root, Running, siteOk } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 2 }, "has to be 1"], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 3 }, "has to be 1"], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -106,6 +106,45 @@ Deno.test("apps that run, but not well", async () => {
   has(await said('text.startsWith("H") ? [', 'text.includes("&") ? JSON.parse(text) : text ? ['), "no answer");
   has((await check(await store({}, 'import { app } from "reely";\napp({ home: () => [], play: () => ({ url: "https://a.example/1.mp4" }) });') + "/apps/harbour")).problems, "nothing on its first page");
   has((await check(await store({}, 'import { app, video } from "reely";\napp({ home: () => [{ title: "New", items: [video({ id: "1", title: "A" })] }] });') + "/apps/harbour")).problems, "There's no play");
+});
+
+Deno.test("apps that show YouTube", async () => {
+  Deno.env.set("REEL_YTDLP", root + "/tests/fake_ytdlp.py");
+  const code = (play: string) => `import { app, video, youtube } from "reely";
+app({
+  home: async () => [{ title: "New", items: (await youtube.channel("@NBA", 5)).map((v) => video({ id: v.id, title: v.title, art: v.art })) }],
+  play: async (id) => (${play}),
+});`, about = { reely: 2, sites: ["youtube.com"] };
+  const lintOf = async (a: Record<string, unknown>) => (await lint(await store(a, code("{ youtube: id }")) + "/apps/harbour")).problems;
+  has(await lintOf({ sites: ["youtube.com"] }), '"reely": 2'); has(await lintOf({ reely: 2 }), 'add "youtube.com"');
+  equal(await lintOf(about), []);
+  const said = async (play: string) => { const app = await Running.start(await store(about, code(play)) + "/apps/harbour", ["youtube.com"]); try { return (await app.ask("play", "sg4bd04NB1I")).answer; } finally { await app.stop(); } };
+  equal(await said("{ youtube: id, from: (await youtube.video(id)).chapters[1].from }"), { youtube: "sg4bd04NB1I", from: 200 });
+  equal(filmProblem({ youtube: "sg4bd04NB1I", from: 1, to: 9 }, ["youtube.com"]), "");
+  for (const f of [{ youtube: "x" }, { youtube: "sg4bd04NB1I", from: "1" }, { yuotube: "sg4bd04NB1I" }, "x", {}]) if (!filmProblem(f, ["youtube.com"])) throw new Error(JSON.stringify(f));
+  // Without yt-dlp the code is checked, and it says that the rest wasn't.
+  Deno.env.set("REEL_YTDLP", "/nowhere/yt-dlp");
+  const half = await check(await store(about, code("{ youtube: id }")) + "/apps/harbour");
+  equal(half.problems, []); has(half.notes, "wasn't tried");
+  Deno.env.set("REEL_YTDLP", root + "/tests/fake_ytdlp.py");
+  // An app without it on its list gets nothing.
+  const not = await Running.start(await store({}, code("{ youtube: id }")) + "/apps/harbour", ["a.example"]);
+  try { has([String((await not.ask("home")).error)], "youtube.com"); } finally { await not.stop(); }
+});
+
+Deno.test("NBA and NFL: the evenings, the weeks, and no scores", async () => {
+  Deno.env.set("REEL_YTDLP", root + "/tests/fake_ytdlp.py");
+  const rows = async (id: string, what = "home", of?: string) => { const app = await Running.start(`${root}/apps/${id}`, ["youtube.com"]); try { return (await app.ask(what, of)).answer; } finally { await app.stop(); } };
+  type R = { title: string; items: { id: string; title: string; sub: string; art: string }[] }[];
+  const nba = await rows("nba") as R, nfl = await rows("nfl") as R;
+  equal(nba.map((r) => r.title), ["Tuesday 22 December", "Monday 21 December", "Sunday 20 December"]);
+  equal(nba[0].items.map((c) => c.title), ["All games of the night", "Raptors at Wizards", "Pistons at Thunder", "Mavericks at Warriors", "Best plays of the night"]);
+  equal([nba[0].items[1].sub, nba[0].items[1].art], ["Tue 22 Dec · 3 min", "https://i.ytimg.com/vi/raptorsWiz1/hqdefault.jpg"]);
+  equal(await rows("nba", "play", nba[0].items[2].id), { youtube: "sg4bd04NB1I", from: 200, to: 381 });
+  equal(nba[1].items.map((c) => c.title), ["76ers at Hornets", "Trail Blazers at Hornets", "Best plays of the night"]);       // no recap: the longer ones
+  equal(nfl.map((r) => [r.title, r.items.length]), [["Week 15", 5], ["Earlier weeks", 2]]);
+  equal([nfl[0].items[0].id, nfl[0].items[4].sub], ["cowboysRams", "Thu 17 Dec · 12 min"]);        // the shorter of two, and the day in America
+  equal((await rows("nfl", "search", "rams") as R).length, 1);
 });
 
 Deno.test("the list: new versions only, never changed, never older", async () => {

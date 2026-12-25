@@ -37,7 +37,7 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1` |
+| `reely` | `1`, or `2` when it shows YouTube or plays a part of a film |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
@@ -54,7 +54,7 @@ what makes a card do something.
 | `home()` | rows of cards | – |
 | `search(text)` | cards; `[]` for nothing | there's no search |
 | `open(id)` | a page about one card | OK on a card plays it right away |
-| `play(id)` | `{ url }`, the film's own address | nothing plays |
+| `play(id)` | `{ url }`, the film's own address, or `{ youtube }`, a video's id there | nothing plays |
 
 All the types:
 
@@ -91,9 +91,11 @@ export type App = {
   home: () => Row[] | Promise<Row[]>;
   search?: (text: string) => Card[] | Promise<Card[]>;
   open?: (id: string) => Page | Promise<Page>;
-  /** The film itself, https, from one of your sites. */
-  play?: (id: string) => { url: string } | Promise<{ url: string }>;
+  play?: (id: string) => Film | Promise<Film>;
 };
+/** What to play: the film itself (https, from one of your sites) or a
+ * YouTube video by its id. With from and to (seconds) only that part. */
+export type Film = ({ url: string } | { youtube: string }) & { from?: number; to?: number };
 
 type WithoutKind = Omit<Card, "kind">;
 /** A wide picture, 16:9. */
@@ -103,8 +105,37 @@ export const poster = (card: WithoutKind): Card => ({ kind: "poster", ...card })
 
 /** Something the person may read: throw new Say("This film isn't there any more"). */
 export class Say extends Error {}
+
+/** A video on YouTube. about: roughly when it was put there (seconds since 1970). */
+export type Tube = { id: string; title: string; art: string; seconds?: number; about?: number };
+export type Chapter = { title: string; from: number; to: number };
+/** YouTube, asked by reely itself: no key, no account. For apps with
+ * "youtube.com" in sites, and "reely": 2. */
+export const youtube = {
+  /** A channel's newest videos, without Shorts: "@NBA". Up to 300; more take longer. */
+  channel: (name: string, count = 30) => ask("channel", name, { count }) as Promise<Tube[]>,
+  /** One video: its chapters, and exactly when it was put there (at, seconds
+   * since 1970). A few seconds each, two at once; reely remembers them. */
+  video: (id: string) => ask("video", id) as Promise<{ title: string; seconds?: number; at?: number; chapters: Chapter[] }>,
+};
 ```
 <!-- /types -->
+
+## YouTube
+
+reely asks YouTube for you; there's no key and no account. Put `"youtube.com"`
+in `sites` and `"reely": 2` in `app.json`. Then:
+
+- `await youtube.channel("@NBA", 150)` gives a channel's newest videos.
+- `await youtube.video(id)` gives one video's chapters, and exactly when it
+  was put there. The list only knows that roughly.
+- `play: (id) => ({ youtube: id })` plays it. With `from` and `to`, in seconds,
+  only that part is played, as if it were a film of its own.
+
+`youtube.video` takes a few seconds each time, and two run at once. Ask only
+for the videos you need; reely remembers the answers. On your own computer
+`try` and `check` need [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+`apps/nba` and `apps/nfl` are good examples.
 
 ## The rules
 

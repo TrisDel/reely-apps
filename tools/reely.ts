@@ -1,7 +1,7 @@
 // deno task new my-app          a new app to start from
 // deno task check apps/my-app   everything GitHub checks too
 // deno task try apps/my-app     what it shows, printed (also: try … search words, open ID, play ID)
-import { addressProblem, type Found, lint, lookAtCard, lookAtPage, lookAtRows, root, Running, types } from "./lib.ts";
+import { addressProblem, canAskYouTube, filmProblem, type Found, lint, lookAtCard, lookAtPage, lookAtRows, root, Running, types } from "./lib.ts";
 
 type Card = { id: string; title: string; sub?: string; art?: string };
 type Row = { title: string; items: Card[] };
@@ -28,6 +28,10 @@ export async function check(folder: string, say: (line: string) => void = () => 
   const { problems, notes, about } = f, sites = about.sites;
   problems.push(...await types(folder));
   if (problems.length) return { problems, notes, seen };
+  if (sites.includes("youtube.com") && !await canAskYouTube()) {
+    notes.push("It shows YouTube, and yt-dlp isn't installed here. So its code was checked, but the app itself wasn't tried: do that on your own computer.");
+    return { problems, notes, about, seen };
+  }
   say("Running it…");
   const app = await Running.start(folder, sites);
   try {
@@ -51,11 +55,11 @@ export async function check(folder: string, say: (line: string) => void = () => 
         seen.push(`${at}: ${r.ms} ms`);
       }
       if (app.can.includes("play")) {
-        const r = await app.ask("play", c.id), at = `play "${c.title}"`, url = (r.answer as { url?: string } | undefined)?.url;
-        const wrong = r.error !== undefined ? `no answer. ${why(r)}` : addressProblem(url, sites);
+        const r = await app.ask("play", c.id), at = `play "${c.title}"`, film = r.answer as { url?: string; youtube?: string; from?: number; to?: number } | undefined, url = film?.url;
+        const wrong = r.error !== undefined ? `no answer. ${why(r)}` : filmProblem(film, sites);
         if (wrong) problems.push(`${at}: ${wrong}.`);
-        else { const w = await reach(url!, "play"); if (w) problems.push(`${at}: ${w}.`); }
-        seen.push(`${at}: ${url ?? "nothing"}`);
+        else if (url) { const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); }
+        seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
       }
     }
     if (app.can.includes("search") && some[0]) {
