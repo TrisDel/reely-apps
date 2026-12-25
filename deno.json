@@ -1,0 +1,11 @@
+{
+  "imports": { "reely": "./reely.ts" },
+  "tasks": {
+    "new": "deno run -A tools/reely.ts new",
+    "check": "deno run -A tools/reely.ts check",
+    "try": "deno run -A tools/reely.ts try",
+    "docs": "deno run -A tools/docs.ts",
+    "test": "deno test -A tests/"
+  },
+  "lock": false
+}

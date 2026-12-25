@@ -1,0 +1,344 @@
+# Making an app for reely
+
+This page is all you need, for a person or an AI. Read it once, copy an
+example, run `check`, send it in.
+
+reely is a TV front end for a small PC. An app brings content; reely draws
+the screens, handles the remote, plays the film, and gives every app search,
+Continue watching and Watch later. So an app is **one file that answers
+questions**. It has no screens, no buttons and no player.
+
+## The steps
+
+```sh
+deno task new my-app          # apps/my-app, ready to fill in
+deno task try apps/my-app     # what its first page shows, printed
+deno task check apps/my-app   # everything GitHub checks too; says what's wrong and how to fix it
+```
+
+You need [Deno](https://deno.com) 2 and nothing else. `try` takes more:
+`deno task try apps/my-app search night train`, `… open ID`, `… play ID`.
+
+Done means: **`check` ends with "✓ Ready to send in."** Then open a pull
+request with only `apps/my-app/` in it.
+
+## What's in the folder
+
+| File | |
+|---|---|
+| `app.json` | what the app is |
+| `main.ts` | what it does; one file, imports only `"reely"` |
+| `icon.png` | its tile: 1040 × 640, rounded corners (132 px), see-through outside them |
+
+`app.json`, every field:
+
+| Field | |
+|---|---|
+| `id` | the folder's name: small letters, digits, dashes. Never changes |
+| `name` | under the tile, up to 16 characters |
+| `version` | `"1.0.0"`; every change that goes in needs a higher one |
+| `reely` | `1` |
+| `about` | on its card, up to 22 characters |
+| `more` | a sentence or two, up to 200 characters (may be left out) |
+| `by` | who made it |
+| `licence` | any open-source licence, by its short name: `"MIT"`, `"GPL-3.0-or-later"` |
+| `sites` | the websites it reaches: `["archive.org"]`. Names only. A part of one (`cdn.archive.org`) needs its own line to be fetched from; pictures and films may come from any part of a site you name |
+
+## What an app answers
+
+`app({ home, search, open, play })`. Only `home` has to be there; `play` is
+what makes a card do something.
+
+| Question | Answer | Leave it out and |
+|---|---|---|
+| `home()` | rows of cards | – |
+| `search(text)` | cards; `[]` for nothing | there's no search |
+| `open(id)` | a page about one card | OK on a card plays it right away |
+| `play(id)` | `{ url }`, the film's own address | nothing plays |
+
+All the types:
+
+<!-- types -->
+```ts
+/** Something to show: a film, a video. */
+export type Card = {
+  kind: "video" | "poster";
+  /** Yours: it comes back in open() and play(). */
+  id: string;
+  title: string;
+  /** A second line: a year, a channel. */
+  sub?: string;
+  /** A picture, https, from one of your sites. */
+  art?: string;
+  seconds?: number;
+  /** Its page on the web, from one of your sites. */
+  web?: string;
+};
+export type Row = { title: string; items: Card[] };
+/** A page about one thing. */
+export type Page = {
+  title: string;
+  /** "1926", "1h 18m", "Buster Keaton": short, shown in one line. */
+  facts?: string[];
+  text?: string;
+  art?: string;
+  /** Who it comes from: "the Internet Archive". */
+  from?: string;
+  rows?: Row[];
+};
+export type App = {
+  /** The first page. */
+  home: () => Row[] | Promise<Row[]>;
+  search?: (text: string) => Card[] | Promise<Card[]>;
+  open?: (id: string) => Page | Promise<Page>;
+  /** The film itself, https, from one of your sites. */
+  play?: (id: string) => { url: string } | Promise<{ url: string }>;
+};
+
+type WithoutKind = Omit<Card, "kind">;
+/** A wide picture, 16:9. */
+export const video = (card: WithoutKind): Card => ({ kind: "video", ...card });
+/** A tall picture, 2:3. */
+export const poster = (card: WithoutKind): Card => ({ kind: "poster", ...card });
+
+/** Something the person may read: throw new Say("This film isn't there any more"). */
+export class Say extends Error {}
+```
+<!-- /types -->
+
+## The rules
+
+1. **Addresses are `https` and of your own `sites`**, for pictures, pages and
+   films. reely drops everything else.
+2. **A film is a file or a playlist**: `.mp4`, `.mkv`, `.webm`, `.m3u8`. H.264
+   up to 1080p plays on every box; prefer it when there's a choice. Not a web
+   page with a player in it.
+3. **Up to 20 rows of 60 cards.** Every `id` in a row is there once.
+4. **Be quick.** Ask for things at the same time (`Promise.all`), and give each
+   request a limit (`AbortSignal.timeout(20000)`). After 30 seconds reely
+   stops the app and says it didn't answer.
+5. **When something's wrong**, throw. The TV says "My App didn't answer". For
+   a sentence of your own: `throw new Say("This film isn't there any more.")`.
+   What you `console.log` goes to reely's log.
+6. **Nothing is remembered.** The app is started when it's needed and stopped
+   after five quiet minutes. Variables live that long; there's no storage.
+7. **`search` gets whatever somebody types**: quotes, `&`, `%`, other alphabets.
+   Encode it.
+8. **No accounts, no API keys, no tracking.** Everybody can read the code.
+9. **Only show what may be shown**: free films, open archives, a maker's own
+   videos. No pirated films, nothing for adults only, and no logo or name
+   that isn't yours to use.
+
+## The locks
+
+An app runs in Deno with nothing but the network, and there only the hosts in
+`sites`. Files, programs, environment variables, `npm:` and web imports,
+other hosts and the home network are refused, on your computer with `try` just
+as on the box. If you meet `NotCapable: Requires net access to "x"`, add
+`x` to `sites`, if the app really needs it.
+
+## Examples
+
+**The smallest**: a list that never changes (`examples/open-films`).
+
+<!-- examples/open-films/app.json -->
+```json
+{
+  "id": "open-films",
+  "name": "Open Films",
+  "version": "1.0.0",
+  "reely": 1,
+  "about": "Made with Blender",
+  "more": "Short films by the Blender studio, free to watch and share.",
+  "by": "reely",
+  "licence": "MIT",
+  "sites": ["download.blender.org"]
+}
+```
+<!-- /examples/open-films/app.json -->
+<!-- examples/open-films/main.ts -->
+```ts
+// The smallest app there is: a list that never changes, and where each film
+// is. home is the only answer an app has to have; play makes it useful.
+import { app, video } from "reely";
+
+const films = [
+  { id: "bunny", title: "Big Buck Bunny", sub: "2008", seconds: 596, file: "peach/bigbuckbunny_movies/big_buck_bunny_480p_h264.mov" },
+  { id: "sintel", title: "Sintel", sub: "2010", seconds: 888, file: "durian/movies/Sintel.2010.720p.mkv" },
+];
+
+app({
+  home: () => [{ title: "Films", items: films.map(({ file: _, ...film }) => video(film)) }],
+  play: (id) => ({ url: "https://download.blender.org/" + films.find((f) => f.id === id)!.file }),
+});
+```
+<!-- /examples/open-films/main.ts -->
+
+**A website with an API, and a search** (`examples/time-capsule`).
+
+<!-- examples/time-capsule/main.ts -->
+```ts
+// A website with an API: rows from it, a search, and wide pictures. OK on a
+// card plays it right away, because there is no open.
+import { app, Say, video } from "reely";
+
+const SITE = "https://archive.org";
+const get = async (path: string) => {
+  const r = await fetch(SITE + path, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`${r.status} from ${path}`);      // for the log; the TV says "didn't answer"
+  return await r.json();
+};
+
+async function films(about: string) {
+  const q = new URLSearchParams({ q: `collection:prelinger AND mediatype:movies AND ${about}`, rows: "24", output: "json" });
+  for (const f of ["identifier", "title", "year"]) q.append("fl[]", f);
+  q.append("sort[]", "downloads desc");
+  const { response } = await get("/advancedsearch.php?" + q);
+  return (response.docs as { identifier: string; title: string; year?: string | number }[]).map((d) =>
+    video({ id: d.identifier, title: d.title, sub: d.year ? String(d.year) : undefined, art: `${SITE}/services/img/${d.identifier}` })
+  );
+}
+
+app({
+  home: async () => [
+    { title: "Commercials", items: await films("subject:advertising") },
+    { title: "At school", items: await films("subject:education") },
+    { title: "On the road", items: await films("subject:automobiles") },
+  ],
+
+  // Whatever somebody types: only letters and digits go into the question.
+  search: (text) => {
+    const words = text.match(/[\p{L}\p{N}]+/gu) ?? [];
+    return words.length ? films(words.map((w) => `title:${w}*`).join(" AND ")) : [];
+  },
+
+  play: async (id) => {
+    const { files } = await get("/metadata/" + encodeURIComponent(id));
+    const film = (files as { name: string; size?: string }[] ?? []).filter((f) => f.name.endsWith(".mp4"))
+      .sort((a, b) => Number(b.size ?? 0) - Number(a.size ?? 0))[0];
+    if (!film) throw new Say("This one can't be played.");     // Say: a sentence for the TV
+    return { url: `${SITE}/download/${encodeURIComponent(id)}/${encodeURIComponent(film.name)}` };
+  },
+});
+```
+<!-- /examples/time-capsule/main.ts -->
+
+**Everything**: posters, a page for each film, picking the best file
+(`apps/old-films`).
+
+<!-- apps/old-films/main.ts -->
+```ts
+// Films up to 1930 from the Internet Archive (archive.org), which hands them
+// out for free: a search, a list of files per film, no account and no key.
+import { app, type Card, type Page, poster, type Row, Say } from "reely";
+
+const SITE = "https://archive.org";
+const FILMS = "mediatype:movies AND (collection:feature_films OR collection:silent_films) AND year:[1890 TO 1930]";
+const ROWS: [string, string][] = [
+  ["Most watched", ""],
+  ["Comedies", "subject:(comedy OR slapstick)"],
+  ["Thrillers and horror", "subject:(horror OR thriller OR mystery OR crime)"],
+  ["Adventure and westerns", "subject:(adventure OR western)"],
+  ["Drama and romance", "subject:(drama OR romance)"],
+  ["Strange worlds", "subject:(fantasy OR \"science fiction\" OR sci-fi)"],
+];
+
+// The Archive gives one value as itself and several as a list.
+type Some = string | string[] | number | undefined;
+const all = (v: Some) => (Array.isArray(v) ? v : v === undefined ? [] : [String(v)]).map((s) => String(s).trim()).filter((s) => s);
+const one = (v: Some) => all(v)[0] ?? "";
+
+async function get(path: string) {
+  const r = await fetch(SITE + path, { signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`${r.status} from ${path}`);
+  return await r.json();
+}
+
+/** "The General (1926) Buster Keaton [HD]" is The General. */
+function nameOf(title: string) {
+  const short = title.replace(/\s*[([{].*$/, "").replace(/\s+[-–|:]?\s*(18|19)\d\d\b.*$/, "").trim();
+  return short || title.trim();
+}
+
+async function films(more: string, count: number, not = ""): Promise<Card[]> {
+  const q = new URLSearchParams({ q: FILMS + (more ? ` AND ${more}` : ""), rows: String(count * 2), page: "1", output: "json" });
+  for (const f of ["identifier", "title", "year"]) q.append("fl[]", f);
+  q.append("sort[]", "downloads desc");
+  const docs = (await get("/advancedsearch.php?" + q)).response?.docs ?? [];
+  // The same film is often there more than once: the most watched copy counts.
+  const seen = new Set([not]), cards: Card[] = [];
+  for (const d of docs) {
+    const title = nameOf(one(d.title)), id = one(d.identifier);
+    if (!id || !title || seen.has(title.toLowerCase()) || cards.length >= count) continue;
+    seen.add(title.toLowerCase());
+    cards.push(poster({ id, title, sub: one(d.year), art: `${SITE}/services/img/${encodeURIComponent(id)}`, web: `${SITE}/details/${encodeURIComponent(id)}` }));
+  }
+  return cards;
+}
+
+const plain = (html: string) =>
+  html.replace(/<(br|\/p|\/div)[^>]*>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+    .replace(/https?:\/\/\S+/g, "").replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
+
+type File = { name: string; format?: string; length?: string; height?: string; private?: string };
+/** "4680.5" or "1:18:00", in seconds. */
+const seconds = (l?: string) => (l ?? "").split(":").reduce((sum, n) => sum * 60 + (parseFloat(n) || 0), 0);
+
+/** The file to play: the longest part, then one a small box decodes easily, then the sharpest up to 1080 lines. */
+function best(files: File[]): File | undefined {
+  const good = (f: File) => /\.(mp4|m4v)$/i.test(f.name) ? 3 : /\.(mkv|ogv|mpe?g|avi)$/i.test(f.name) ? 1 : 0;
+  const height = (f: File) => { const h = Number(f.height) || 1; return h > 1080 ? 1 / h : h; };
+  const films = files.filter((f) => good(f) > 0 && f.private !== "true");
+  const longest = Math.max(0, ...films.map((f) => seconds(f.length)));
+  return films.filter((f) => longest === 0 || seconds(f.length) > longest * 0.9)
+    .sort((a, b) => good(b) - good(a) || height(b) - height(a))[0];
+}
+
+app({
+  home: async () => {
+    const rows = await Promise.allSettled(ROWS.map(async ([title, more]): Promise<Row> => ({ title, items: await films(more, 20) })));
+    const good = rows.flatMap((r) => r.status === "fulfilled" ? [r.value] : []);
+    for (const r of rows) if (r.status === "rejected") console.log("a row is missing:", String(r.reason));
+    if (!good.length) throw new Say("The Internet Archive doesn't answer right now.");
+    return good;
+  },
+
+  search: (text) => {
+    const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+    return words.length ? films(words.map((w) => `(title:${w}* OR creator:${w}* OR subject:${w})`).join(" AND "), 30) : [];
+  },
+
+  open: async (id): Promise<Page> => {
+    const { metadata: m, files } = await get("/metadata/" + encodeURIComponent(id));
+    if (!m) throw new Say("This film isn't at the Internet Archive any more.");
+    const title = nameOf(one(m.title)), year = one(m.year) || (/\d{4}/.exec(one(m.date))?.[0] ?? "");
+    const minutes = Math.round(seconds(best(files ?? [])?.length) / 60);
+    const length = minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : minutes > 0 ? `${minutes}m` : "";
+    const by = one(m.director) || one(m.creator);
+    const text = plain(all(m.description).join("\n"));
+    const kind = /comedy|slapstick|horror|thriller|mystery|crime|adventure|western|drama|romance|fantasy|science fiction/i
+      .exec(all(m.subject).join(" "))?.[0].toLowerCase();
+    const like = await films(kind ? `subject:"${kind}"` : year ? `year:[${Number(year) - 2} TO ${Number(year) + 2}]` : "", 12, title.toLowerCase())
+      .catch(() => []);
+    return {
+      title, text: text.length > 600 ? text.slice(0, 600).replace(/\s+\S*$/, "") + " …" : text,
+      facts: [year, length, by.length < 60 ? by : ""].filter((f) => f),
+      art: `${SITE}/services/img/${encodeURIComponent(id)}`, from: "the Internet Archive",
+      rows: like.length ? [{ title: "More like this", items: like }] : [],
+    };
+  },
+
+  play: async (id) => {
+    const file = best((await get("/metadata/" + encodeURIComponent(id))).files ?? []);
+    if (!file) throw new Say("There's nothing to play for this one.");
+    return { url: `${SITE}/download/${encodeURIComponent(id)}/${file.name.split("/").map(encodeURIComponent).join("/")}` };
+  },
+});
+```
+<!-- /apps/old-films/main.ts -->
+
+## A change to an app that's there
+
+Raise `version`, run `check`, open a pull request. A change that needs more
+`sites` is fine, but boxes that have the app ask their owner first.

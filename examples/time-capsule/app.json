@@ -1,0 +1,11 @@
+{
+  "id": "time-capsule",
+  "name": "Time Capsule",
+  "version": "1.0.0",
+  "reely": 1,
+  "about": "Ads and lessons",
+  "more": "Old advertisements, school films and home movies from the Prelinger Archives.",
+  "by": "reely",
+  "licence": "MIT",
+  "sites": ["archive.org"]
+}

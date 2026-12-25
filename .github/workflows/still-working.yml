@@ -1,0 +1,20 @@
+# Websites change. Once a week, and when something here changes: does every
+# app still do what it did?
+name: still working
+on:
+  schedule:
+    - cron: '41 5 * * 1'
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - run: deno task check apps/* examples/*

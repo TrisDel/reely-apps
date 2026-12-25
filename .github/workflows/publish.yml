@@ -1,0 +1,44 @@
+# What's on main goes out: the list, signed, on the gh-pages branch.
+name: publish
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: publish, cancel-in-progress: false }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - name: The tools' own tests
+        run: deno check tools/*.ts && deno task test
+      - name: Build the list
+        run: |
+          if git fetch --depth 1 origin gh-pages; then
+            git worktree add site origin/gh-pages
+          else
+            git worktree add --orphan -b gh-pages site
+          fi
+          touch site/.nojekyll
+          deno run -A tools/build.ts site
+      - name: Sign it
+        env: { APPS_SIGNING_KEY: '${{ secrets.APPS_SIGNING_KEY }}' }
+        run: |
+          [ -n "$APPS_SIGNING_KEY" ] || { echo "the secret APPS_SIGNING_KEY isn't set"; exit 1; }
+          umask 077; printf '%s\n' "$APPS_SIGNING_KEY" > "$RUNNER_TEMP/key"
+          openssl pkeyutl -sign -rawin -inkey "$RUNNER_TEMP/key" -in site/index.json -out site/index.json.sig
+          rm "$RUNNER_TEMP/key"
+          openssl pkeyutl -verify -rawin -pubin -inkey signing-key.pub -in site/index.json -sigfile site/index.json.sig
+      - name: Publish
+        run: |
+          cd site
+          git config user.name "reely apps"
+          git config user.email "reely@users.noreply.github.com"
+          git add -A
+          git commit -q -m "The list as of ${GITHUB_SHA::7}"
+          git push -q origin HEAD:gh-pages
