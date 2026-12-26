@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 4 }, "has to be 1"], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 5 }, "has to be 1"], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -148,6 +148,21 @@ Deno.test("NBA and NFL: the evenings, the weeks, and no scores", async () => {
   equal(nfl.map((r) => [r.title, r.items.length]), [["Week 15", 5], ["Earlier weeks", 2]]);
   equal([nfl[0].items[0].id, nfl[0].items[4].sub], ["cowboysRams", "Thu 17 Dec · 12 min"]);        // the shorter of two, and the day in America
   equal((await rows("nfl", "search", "rams") as R).length, 1);
+});
+
+Deno.test("MLB: day by day in the season, the newest videos in the winter", async () => {
+  Deno.env.set("REEL_YTDLP", root + "/tests/fake_ytdlp.py");
+  type R = { title: string; items: { id: string; title: string; sub: string }[] }[];
+  const home = async () => { const app = await Running.start(`${root}/apps/mlb`, ["youtube.com"]); try { return (await app.ask("home")).answer as R; } finally { await app.stop(); } };
+  const winter = await home();
+  equal(winter.map((r) => r.title), ["The newest videos", "Highlights and best plays", "Monday 7 September"]);
+  equal(winter[0].items.map((c) => [c.title, c.sub])[0], ["What to know about the new rules in 2027", "1 week ago · 7 min"]);
+  equal(winter[1].items[2].title.startsWith("2026 Freddie Freeman"), true);
+  equal(JSON.stringify(winter).includes("7-3"), false);
+  Deno.env.set("REEL_FAKE_SEASON", "1");
+  const season = await home();
+  Deno.env.delete("REEL_FAKE_SEASON");
+  equal(season.map((r) => r.items.map((c) => c.title)), [["Mets vs Marlins", "Dodgers vs Red Sox", "Blue Jays vs Orioles"], ["Rays vs Braves", "Rockies vs Yankees"], ["Dodgers vs Blue Jays · Game 5"]]);
 });
 
 Deno.test("the list: new versions only, never changed, never older", async () => {

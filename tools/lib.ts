@@ -86,7 +86,7 @@ export async function lint(folder: string): Promise<Found> {
   if (a.more !== undefined) words("more", 200, " on the page where it's added");
   words("by", 60);
   if (typeof a.version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(a.version)) problems.push('app.json: "version" is three numbers: "1.0.0".');
-  if (![1, 2, 3].includes(a.reely as number)) problems.push('app.json: "reely" has to be 1, 2 for an app that uses YouTube or plays a part of a film (from, to), or 3 when home gives its page bit by bit (yield).');
+  if (![1, 2, 3, 4].includes(a.reely as number)) problems.push('app.json: "reely" has to be 1, 2 for an app that uses YouTube or plays a part of a film (from, to), 3 when home gives its page bit by bit (yield), or 4 for reely 0.40 and newer.');
   if (typeof a.licence !== "string") problems.push('app.json: "licence" is missing. Any open-source licence is fine: "MIT", for example.');
   else if (!LICENCES.includes(a.licence)) problems.push(`app.json: "${a.licence}" isn't a licence we know. One of: ${LICENCES.join(", ")}.`);
   if (!Array.isArray(a.sites) || a.sites.length < 1 || a.sites.length > 10) problems.push('app.json: "sites" names the one to ten websites the app reaches: ["archive.org"].');

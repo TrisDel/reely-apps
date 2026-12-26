@@ -37,7 +37,7 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit |
+| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
