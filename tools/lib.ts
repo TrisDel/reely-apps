@@ -3,7 +3,7 @@
 
 export type About = {
   id: string; name: string; version: string; reely: number; about: string; more?: string;
-  by: string; licence: string; sites: string[];
+  by: string; licence: string; sites: string[]; follow?: boolean;
 };
 export type Found = { problems: string[]; notes: string[]; about?: About };
 
@@ -12,8 +12,8 @@ export const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const LICENCES = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only",
   "GPL-3.0-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "EUPL-1.2", "Unlicense", "0BSD", "CC0-1.0"];
 const FILES = ["app.json", "main.ts", "icon.png", "README.md"];
-const KEYS = ["id", "name", "version", "reely", "about", "more", "by", "licence", "sites"];
-const CARD = ["kind", "id", "title", "sub", "art", "seconds", "web"], ROW = ["title", "items"], PAGE = ["title", "facts", "text", "art", "from", "rows"];
+const KEYS = ["id", "name", "version", "reely", "about", "more", "by", "licence", "sites", "follow"];
+const CARD = ["kind", "id", "title", "sub", "art", "seconds", "web", "at", "live", "by"], ROW = ["title", "items"], PAGE = ["title", "facts", "text", "art", "from", "rows"];
 
 /** "titel" is close to "title". */
 export function meant(word: string, words: string[]): string | undefined {
@@ -47,6 +47,7 @@ export function addressProblem(url: unknown, sites: string[]): string {
   if (u.protocol !== "https:") return `${url} has to start with https://`;
   if (u.port || u.username || u.password) return `${url} may not have a port or a sign-in in it`;
   if (u.hostname === "i.ytimg.com" && sites.includes("youtube.com")) return "";       // YouTube's pictures
+  if (sites.includes("sepiasearch.org") && siteOk(u.hostname) && /^\/(lazy-static|static|videos\/watch)\//.test(u.pathname)) return "";      // PeerTube's sites
   if (!sites.some((s) => u.hostname === s || u.hostname.endsWith("." + s)))
     return `${u.hostname} isn't one of the app's sites (${sites.join(", ")}): add it to "sites" in app.json`;
   return "";
@@ -86,7 +87,7 @@ export async function lint(folder: string): Promise<Found> {
   if (a.more !== undefined) words("more", 200, " on the page where it's added");
   words("by", 60);
   if (typeof a.version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(a.version)) problems.push('app.json: "version" is three numbers: "1.0.0".');
-  if (![1, 2, 3, 4].includes(a.reely as number)) problems.push('app.json: "reely" has to be 1, 2 for an app that uses YouTube or plays a part of a film (from, to), 3 when home gives its page bit by bit (yield), or 4 for reely 0.40 and newer.');
+  if (![1, 2, 3, 4, 5].includes(a.reely as number)) problems.push('app.json: "reely" has to be 1, 2 for an app that uses YouTube or plays a part of a film (from, to), 3 when home gives its page bit by bit (yield), 4 for reely 0.40 and newer, or 5 when people can follow channels in it, or it remembers something, searches YouTube or shows PeerTube (reely 0.43).');
   if (typeof a.licence !== "string") problems.push('app.json: "licence" is missing. Any open-source licence is fine: "MIT", for example.');
   else if (!LICENCES.includes(a.licence)) problems.push(`app.json: "${a.licence}" isn't a licence we know. One of: ${LICENCES.join(", ")}.`);
   if (!Array.isArray(a.sites) || a.sites.length < 1 || a.sites.length > 10) problems.push('app.json: "sites" names the one to ten websites the app reaches: ["archive.org"].');
@@ -99,6 +100,12 @@ export async function lint(folder: string): Promise<Found> {
     if (Number(a.reely) < 2) problems.push('main.ts uses YouTube: that takes "reely": 2 in app.json.');
     if (!Array.isArray(a.sites) || !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
   }
+  if (/\b(memory\s*\.\s*[gs]et|peertube\s*\.\s*(search|channel|newest)|youtube\s*\.\s*search)\b|\bpeertube\s*:/.test(code) || a.follow !== undefined) {
+    if (Number(a.reely) < 5) problems.push('It follows channels, remembers something, searches YouTube or shows PeerTube: that takes "reely": 5 in app.json.');
+  }
+  if (/\byoutube\s*\.\s*search\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
+  if (/\bpeertube\s*(\.\s*(search|channel|newest)\b|:)/.test(code) && Array.isArray(a.sites) && !a.sites.includes("sepiasearch.org")) problems.push('main.ts uses PeerTube: add "sepiasearch.org" to "sites" in app.json.');
+  if (a.follow !== undefined && a.follow !== true) problems.push('app.json: "follow" is true, or it isn\'t there.');
   if (code.length > 200_000) problems.push(`main.ts is ${Math.round(code.length / 1000)} kB: 200 is the most.`);
   for (const m of code.matchAll(/(?:^|[;\n])\s*(?:import|export)\b[^;\n]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(?\s*["']([^"']+)["']/g))
     if ((m[1] ?? m[2]) !== "reely") problems.push(`main.ts imports "${m[1] ?? m[2]}". An app is one file and imports only "reely".`);
@@ -151,24 +158,62 @@ const ytdlp = () => Deno.env.get("REEL_YTDLP") ?? "yt-dlp";
 
 /** What an app asks of YouTube, as reely does it on the box (src/videos/YouTubeSource.cpp): yt-dlp looks. */
 async function askYouTube(o: { what?: string; of?: string; count?: number }): Promise<unknown> {
-  const of = String(o.of), list = o.what === "channel";
-  if (list ? !/^(UC[\w-]{22}|@[\w.·-]{2,60})$/u.test(of) : o.what !== "video" || !/^[\w-]{11}$/.test(of)) throw new Error(`"${of}" is no channel ("@name") or video`);
-  const args = list
+  const of = String(o.of), find = o.what === "search", list = o.what === "channel" || find;
+  if (find ? !of.trim() : list ? !/^(UC[\w-]{22}|@[\w.·-]{2,60})$/u.test(of) : o.what !== "video" || !/^[\w-]{11}$/.test(of)) throw new Error(`"${of}" is no channel ("@name") or video`);
+  const args = find ? ["--flat-playlist", "--extractor-args", "youtubetab:approximate_date", "--", "ytsearch24:" + of.trim().slice(0, 200)] : list
     ? ["--flat-playlist", "--extractor-args", "youtubetab:approximate_date", "--playlist-end", String(Math.min(300, Math.max(1, Number(o.count) || 30))), "--",
       `https://www.youtube.com/${of.startsWith("@") ? of : "channel/" + of}/videos`]
     : ["--no-playlist", "--ignore-no-formats-error", "--", "https://www.youtube.com/watch?v=" + of];
   if (!await canAskYouTube()) throw new Error("yt-dlp isn't here; an app that uses YouTube needs it (https://github.com/yt-dlp/yt-dlp)");
   const r = await new Deno.Command(ytdlp(), { args: ["--skip-download", "--no-warnings", "--dump-json", ...args], stdin: "null", stdout: "piped", stderr: "piped" }).output();
   const lines = new TextDecoder().decode(r.stdout).split("\n").filter((l) => l).map((l) => JSON.parse(l));
+  if (find && !lines.length && r.success) return [];
   if (!lines.length) throw new Error("YouTube: " + (new TextDecoder().decode(r.stderr).trim().split("\n").pop() || "no answer").slice(0, 300));
   if (list) return lines.filter((v) => /^[\w-]{11}$/.test(v.id) && v.title && !String(v.url).includes("/shorts/"))
-    .map((v) => ({ id: v.id, title: v.title, art: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, seconds: v.duration ?? undefined, about: v.timestamp ?? undefined }));
+    .map((v) => ({ id: v.id, title: v.title, art: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, seconds: v.duration ?? undefined, about: v.timestamp ?? undefined,
+      live: v.live_status === "is_live" || undefined, by: byOf(v) }));
   const v = lines[0];
   return { title: v.title, seconds: v.duration, at: v.timestamp, chapters: (v.chapters ?? []).map((c: { title: string; start_time: number; end_time: number }) => ({ title: c.title, from: c.start_time, to: c.end_time })) };
 }
 
+const byOf = (v: Record<string, unknown>) => {
+  const id = v.channel_id ?? v.playlist_channel_id, name = v.channel ?? v.uploader ?? v.playlist_channel ?? v.playlist_uploader;
+  return id && name ? { id: String(id), name: String(name) } : undefined;
+};
+
+/** What an app asks of PeerTube, as reely does it on the box (src/videos/PeerTubeSource.cpp). */
+async function askPeerTube(o: { what?: string; of?: string; count?: number }): Promise<unknown> {
+  const of = String(o.of), count = Math.min(100, Math.max(1, Number(o.count) || 30));
+  const get = async (site: string, path: string) => {
+    if (!siteOk(site)) throw new Error(`"${site}" is no website's name`);
+    const at = Deno.env.get("REEL_PEERTUBE"), r = await fetch((at ? `${at}/` : "https://") + site + path, { signal: AbortSignal.timeout(15000), redirect: at ? "follow" : "error" });
+    if (!r.ok) throw new Error(`${site} answers ${r.status}`);
+    return await r.json();
+  };
+  type V = Record<string, unknown> & { channel?: { name?: string; host?: string; displayName?: string } };
+  const cards = (all: { data?: V[] }, from: string) => (all.data ?? []).flatMap((v) => {
+    const site = URL.canParse(String(v.url)) ? new URL(String(v.url)).hostname : v.channel?.host ?? from, picture = v.previewUrl ?? v.thumbnailUrl, path = v.previewPath ?? v.thumbnailPath;
+    if (!siteOk(site) || !/^[0-9a-f-]{36}$/.test(String(v.uuid)) || !v.name || v.nsfw) return [];
+    const c = v.channel, by = c?.name && siteOk(c.host) ? { id: `${c.name}@${c.host}`, name: c.displayName || c.name } : undefined;
+    return [{ kind: "video", id: `${v.uuid}@${site}`, title: v.name, art: picture ?? (path ? `https://${from || site}${path}` : undefined), seconds: v.isLive ? 0 : v.duration,
+      at: Date.parse(String(v.publishedAt)) / 1000 || undefined, live: v.isLive || undefined, by, sub: by?.name, web: `https://${site}/videos/watch/${v.uuid}` }];
+  });
+  if (o.what === "peertube-search") return cards(await get("sepiasearch.org", `/api/v1/search/videos?search=${encodeURIComponent(of.trim())}&start=0&count=24&sort=-match&nsfw=false`), "");
+  if (o.what === "peertube-newest") return cards(await get(of, `/api/v1/videos?isLocal=true&start=0&count=${count}&sort=-publishedAt&nsfw=false`), of);
+  const [name, site] = of.split("@");
+  return cards(await get(site ?? "", `/api/v1/video-channels/${encodeURIComponent(name)}/videos?start=0&count=${count}&sort=-publishedAt&nsfw=false`), site);
+}
+/** Is this video still there? */
+export async function peertubeProblem(id: string): Promise<string> {
+  const [uuid, site] = id.split("@"), at = Deno.env.get("REEL_PEERTUBE");
+  const r = await fetch(`${at ? at + "/" : "https://"}${site}/api/v1/videos/${uuid}`, { signal: AbortSignal.timeout(15000) }).catch((e) => ({ ok: false, status: (e as Error).message, body: null }));
+  await r.body?.cancel();
+  return r.ok ? "" : `the PeerTube video ${id}: ${r.status}`;
+}
+
 export class Running {
-  #youtube = false;
+  #memory = new Map<string, unknown>();       // a box keeps it; here it lasts as long as the run
+  #sites: string[] = [];
   #helping = 0;
   can: string[] = [];
   /** How long until the first rows of home, when it gives them bit by bit. */
@@ -204,7 +249,7 @@ export class Running {
         if (o.can) this.can = o.can;
         else if (o.want !== undefined) {
           this.#helping++;
-          (this.#youtube ? askYouTube(o) : Promise.reject(new Error('"youtube.com" isn\'t in "sites"'))).then((answer) => ({ answer }), (e) => ({ error: (e as Error).message }))
+          this.#wish(o).then((answer) => ({ answer }), (e) => ({ error: (e as Error).message }))
             .then((r) => this.#writer.write(new TextEncoder().encode(JSON.stringify({ got: o.want, ...r }) + "\n")))
             .catch(() => {/* it's gone */}).finally(() => this.#helping--);
         }
@@ -240,8 +285,23 @@ export class Running {
       stdin: "piped", stdout: "piped", stderr: "piped",
     }).spawn();
     const running = new Running(child, dir);
-    running.#youtube = sites.includes("youtube.com");
+    running.#sites = sites;
     return running;
+  }
+
+  async #wish(o: { what?: string; of?: string; count?: number; value?: unknown }): Promise<unknown> {
+    const has = (site: string) => { if (!this.#sites.includes(site)) throw new Error(`"${site}" isn't in "sites"`); };
+    if (o.what === "recall") return this.#memory.get(String(o.of)) ?? null;
+    if (o.what === "remember") {
+      const all = new Map(this.#memory);
+      if (o.value === null) all.delete(String(o.of)); else all.set(String(o.of), o.value);
+      if (JSON.stringify([...all]).length > 65536) throw new Error("An app can remember 64 kB, and this is more.");
+      this.#memory = all;
+      return null;
+    }
+    if (o.what?.startsWith("peertube-")) { has("sepiasearch.org"); return await askPeerTube(o); }
+    has("youtube.com");
+    return await askYouTube(o);
   }
 
   /** What it answers, or why it doesn't. */
@@ -256,7 +316,7 @@ export class Running {
     const late = new Promise<{ error: string }>((yes) => {
       timer = setInterval(() => { if (this.#helping) left = ms; else if ((left -= 100) <= 0) yes({ error: `no answer within ${ms / 1000} seconds` }); }, 100);
     });
-    try { await this.#writer.write(new TextEncoder().encode(JSON.stringify({ id, ask: what, of }) + "\n")); } catch { /* ended says so */ }
+    try { await this.#writer.write(new TextEncoder().encode(JSON.stringify({ id, ask: what, of, count: what === "channel" ? 40 : undefined }) + "\n")); } catch { /* ended says so */ }
     const r = await Promise.race([got, late]);
     clearInterval(timer);
     return { ...r, ms: Math.round(performance.now() - from) };
@@ -276,11 +336,16 @@ const isObject = (v: unknown): v is Any => typeof v === "object" && v !== null &
 
 /** What play answers: { url } or { youtube }, and maybe a part of it. */
 export function filmProblem(f: unknown, sites: string[]): string {
-  if (!isObject(f)) return "it has to give { url } or { youtube }";
+  if (!isObject(f)) return "it has to give { url }, { youtube } or { peertube }";
   const p: string[] = [];
-  unknown(f, ["url", "youtube", "from", "to"], "the answer", p);
+  unknown(f, ["url", "youtube", "peertube", "from", "to"], "the answer", p);
   if (p.length) return p[0].replace(/\.$/, "");
   for (const k of ["from", "to"]) if (f[k] !== undefined && !(typeof f[k] === "number" && (f[k] as number) >= 0)) return `"${k}" is a number of seconds`;
+  if (f.peertube !== undefined) {
+    const site = String(f.peertube).split("@")[1];
+    if (!/^[0-9a-f-]{36}@/.test(String(f.peertube)) || !siteOk(site)) return `${JSON.stringify(f.peertube)} is no PeerTube video's id`;
+    return sites.includes("sepiasearch.org") ? "" : 'add "sepiasearch.org" to "sites" in app.json';
+  }
   if (f.youtube === undefined) return addressProblem(f.url, sites);
   if (typeof f.youtube !== "string" || !/^[\w-]{11}$/.test(f.youtube)) return `${JSON.stringify(f.youtube)} is no YouTube video's id`;
   return sites.includes("youtube.com") ? "" : 'add "youtube.com" to "sites" in app.json';
@@ -295,6 +360,9 @@ export function lookAtCard(c: unknown, where: string, sites: string[]): string[]
   if (typeof c.title !== "string" || !c.title.trim()) p.push(`${where}: "title" is missing.`);
   if (c.sub !== undefined && typeof c.sub !== "string") p.push(`${where}: "sub" has to be a text.`);
   if (c.seconds !== undefined && !(typeof c.seconds === "number" && c.seconds >= 0)) p.push(`${where}: "seconds" is a number, 0 or more.`);
+  if (c.at !== undefined && !(typeof c.at === "number" && c.at >= 0)) p.push(`${where}: "at" is a number of seconds since 1970.`);
+  if (c.live !== undefined && typeof c.live !== "boolean") p.push(`${where}: "live" is true or false.`);
+  if (c.by !== undefined && !(isObject(c.by) && typeof c.by.id === "string" && c.by.id && typeof c.by.name === "string" && c.by.name)) p.push(`${where}: "by" is a channel: { id, name }.`);
   for (const k of ["art", "web"]) if (c[k] !== undefined && c[k] !== "") { const w = addressProblem(c[k], sites); if (w) p.push(`${where}: "${k}": ${w}.`); }
   return p;
 }

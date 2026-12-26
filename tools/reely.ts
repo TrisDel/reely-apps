@@ -1,9 +1,9 @@
 // deno task new my-app          a new app to start from
 // deno task check apps/my-app   everything GitHub checks too
-// deno task try apps/my-app     what it shows, printed (also: try … search words, open ID, play ID)
-import { addressProblem, canAskYouTube, filmProblem, type Found, lint, lookAtCard, lookAtPage, lookAtRows, root, Running, types } from "./lib.ts";
+// deno task try apps/my-app     what it shows, printed (also: try … search words, open ID, play ID, channel ID)
+import { addressProblem, canAskYouTube, filmProblem, type Found, lint, lookAtCard, lookAtPage, lookAtRows, peertubeProblem, root, Running, types } from "./lib.ts";
 
-type Card = { id: string; title: string; sub?: string; art?: string };
+type Card = { id: string; title: string; sub?: string; art?: string; by?: { id: string; name: string } };
 type Row = { title: string; items: Card[] };
 const standIn = (url: string) => {
   const [site, at] = (Deno.env.get("REEL_APPS_SITE") ?? "").split("=");
@@ -40,6 +40,15 @@ export async function check(folder: string, say: (line: string) => void = () => 
     if (home.error !== undefined) { problems.push(`home: no answer. ${why(home)}`); return { problems, notes, seen }; }
     problems.push(...lookAtRows(home.answer, "home", sites));
     const rows = (Array.isArray(home.answer) ? home.answer : []) as Row[], cards = rows.flatMap((r) => r.items ?? []).filter((c) => c?.id);
+    // One where you follow channels may start empty: then what a search finds.
+    if (about.follow) {
+      if (!app.can.includes("channel")) problems.push('app.json says "follow": true, but main.ts has no channel.');
+      if (!cards.length && app.can.includes("search")) {
+        const r = await app.ask("search", "music");
+        if (Array.isArray(r.answer)) cards.push(...r.answer as Card[]);
+        else problems.push(`search "music": no answer. ${why(r)}`);
+      }
+    }
     if (!cards.length) problems.push("home: there's nothing on its first page.");
     seen.push(`home: ${rows.length} rows, ${cards.length} cards, in ${home.ms} ms${app.firstMs === undefined ? "" : `, the first after ${app.firstMs} ms`}`);
     if ((app.firstMs ?? home.ms) > 10000) notes.push(`home took ${Math.round((app.firstMs ?? home.ms) / 1000)} seconds: people see "Loading…" that long.`);
@@ -55,12 +64,20 @@ export async function check(folder: string, say: (line: string) => void = () => 
         seen.push(`${at}: ${r.ms} ms`);
       }
       if (app.can.includes("play")) {
-        const r = await app.ask("play", c.id), at = `play "${c.title}"`, film = r.answer as { url?: string; youtube?: string; from?: number; to?: number } | undefined, url = film?.url;
+        const r = await app.ask("play", c.id), at = `play "${c.title}"`, film = r.answer as { url?: string; youtube?: string; peertube?: string; from?: number; to?: number } | undefined, url = film?.url;
         const wrong = r.error !== undefined ? `no answer. ${why(r)}` : filmProblem(film, sites);
         if (wrong) problems.push(`${at}: ${wrong}.`);
+        else if (film && "peertube" in film) { const w = await peertubeProblem(String(film.peertube)); if (w) problems.push(`${at}: ${w}.`); }
         else if (url) { const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); }
-        seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
+        seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : film?.peertube ? "PeerTube " + film.peertube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
       }
+    }
+    const by = cards.find((c) => c.by)?.by;
+    if (about.follow && !by) problems.push('No card says which channel it\'s from ("by"), so nobody can follow one.');
+    if (about.follow && by && app.can.includes("channel")) {
+      const r = await app.ask("channel", by.id), at = `channel "${by.name}"`;
+      if (!Array.isArray(r.answer)) problems.push(`${at}: ${r.error !== undefined ? "no answer. " + why(r) : "has to give a list of cards"}.`);
+      else { r.answer.forEach((c, i) => problems.push(...lookAtCard(c, `${at}, card ${i + 1}`, sites))); seen.push(`${at}: ${r.answer.length} videos, ${r.ms} ms`); }
     }
     if (app.can.includes("search") && some[0]) {
       const word = some[0].title.split(/\s+/).sort((a, b) => b.length - a.length)[0];
@@ -92,7 +109,7 @@ async function tryIt(folder: string, what = "home", of?: string) {
     const cards = (list: Card[]) => list.forEach((c) => console.log(`    ${c.title}${c.sub ? ` (${c.sub})` : ""}   id: ${c.id}`));
     const rows = (list: Row[]) => list.forEach((w) => { console.log(`  ${w.title}`); cards(w.items ?? []); });
     if (what === "home") rows(r.answer as Row[]);
-    else if (what === "search") cards(r.answer as Card[]);
+    else if (what === "search" || what === "channel") cards(r.answer as Card[]);
     else if (what === "open") {
       const { rows: more, ...page } = r.answer as { rows?: Row[] };
       console.log(page);
@@ -132,6 +149,6 @@ if (import.meta.main) {
     }
     Deno.exit(bad ? 1 : 0);
   }
-  console.log("deno task new my-app\ndeno task try apps/my-app [search words | open ID | play ID]\ndeno task check apps/my-app");
+  console.log("deno task new my-app\ndeno task try apps/my-app [search words | open ID | play ID | channel ID]\ndeno task check apps/my-app");
   Deno.exit(1);
 }

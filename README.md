@@ -29,10 +29,13 @@ app({
 | <img src="apps/nba/icon.png" width="78" alt=""> | **NBA** | Every game of the last few evenings in two or three minutes, without the score |
 | <img src="apps/nfl/icon.png" width="78" alt=""> | **NFL** | The highlights of every game, week by week, without the score |
 | <img src="apps/mlb/icon.png" width="78" alt=""> | **MLB** | Baseball: the highlights of every game, and in the winter the newest videos |
+| <img src="apps/youtube/icon.png" width="78" alt=""> | **YouTube** | Search YouTube and follow channels, without an account |
+| <img src="apps/peertube/icon.png" width="78" alt=""> | **PeerTube** | Videos from hundreds of free sites, without ads |
 | <img src="apps/old-films/icon.png" width="78" alt=""> | **Old Films** | Films up to 1930 from the Internet Archive |
 
 On your TV you'll find them on the Apps page, under **From the store** (you
-need reely 0.38 or newer, 0.39.1 for the newest NBA and NFL, and 0.40 for MLB).
+need reely 0.38 or newer, 0.39.1 for the newest NBA and NFL, 0.40 for MLB, and 0.43 for
+YouTube and PeerTube).
 
 ## 🛠️ Make one
 

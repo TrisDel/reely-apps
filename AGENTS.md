@@ -43,12 +43,13 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only |
+| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
 | `licence` | any open-source licence, by its short name: `"MIT"`, `"GPL-3.0-or-later"` |
 | `sites` | the websites it reaches: `["archive.org"]`. Names only. A part of one (`cdn.archive.org`) needs its own line to be fetched from; pictures and films may come from any part of a site you name |
+| `follow` | `true` when people can follow channels in it; otherwise leave it out |
 
 ## What an app answers
 
@@ -60,7 +61,8 @@ what makes a card do something.
 | `home()` | rows of cards | – |
 | `search(text)` | cards; `[]` for nothing | there's no search |
 | `open(id)` | a page about one card | OK on a card plays it right away |
-| `play(id)` | `{ url }`, the film's own address, or `{ youtube }`, a video's id there | nothing plays |
+| `play(id)` | `{ url }`, the film's own address, or `{ youtube }` or `{ peertube }`, a video's id there | nothing plays |
+| `channel(id, count)` | a channel's newest videos, as cards | nobody can follow channels |
 
 All the types:
 
@@ -79,7 +81,15 @@ export type Card = {
   seconds?: number;
   /** Its page on the web, from one of your sites. */
   web?: string;
+  /** When it was put there, in seconds since 1970, and whether it's going on
+   * right now ("reely": 5). */
+  at?: number;
+  live?: boolean;
+  /** The channel it's from. With "follow": true in app.json, people can follow
+   * it from the menu of the card ("reely": 5). */
+  by?: Channel;
 };
+export type Channel = { id: string; name: string };
 export type Row = { title: string; items: Card[] };
 /** A page about one thing. */
 export type Page = {
@@ -100,10 +110,14 @@ export type App = {
   search?: (text: string) => Card[] | Promise<Card[]>;
   open?: (id: string) => Page | Promise<Page>;
   play?: (id: string) => Film | Promise<Film>;
+  /** For an app with "follow": true: a channel's newest videos, about count of
+   * them. id is the id in by, or what somebody typed to follow a channel: its
+   * name or its address on the web ("reely": 5). */
+  channel?: (id: string, count: number) => Card[] | Promise<Card[]>;
 };
-/** What to play: the film itself (https, from one of your sites) or a
- * YouTube video by its id. With from and to (seconds) only that part. */
-export type Film = ({ url: string } | { youtube: string }) & { from?: number; to?: number };
+/** What to play: the film itself (https, from one of your sites), or a video on
+ * YouTube or PeerTube by its id. With from and to (seconds) only that part. */
+export type Film = ({ url: string } | { youtube: string } | { peertube: string }) & { from?: number; to?: number };
 
 type WithoutKind = Omit<Card, "kind">;
 /** A wide picture, 16:9. */
@@ -115,7 +129,7 @@ export const poster = (card: WithoutKind): Card => ({ kind: "poster", ...card })
 export class Say extends Error {}
 
 /** A video on YouTube. about: roughly when it was put there (seconds since 1970). */
-export type Tube = { id: string; title: string; art: string; seconds?: number; about?: number };
+export type Tube = { id: string; title: string; art: string; seconds?: number; about?: number; live?: boolean; by?: Channel };
 export type Chapter = { title: string; from: number; to: number };
 /** YouTube, asked by reely itself: no key, no account. For apps with
  * "youtube.com" in sites, and "reely": 2. */
@@ -125,6 +139,29 @@ export const youtube = {
   /** One video: its chapters, and exactly when it was put there (at, seconds
    * since 1970). A few seconds each, two at once; reely remembers them. */
   video: (id: string) => ask("video", id) as Promise<{ title: string; seconds?: number; at?: number; chapters: Chapter[] }>,
+  /** What YouTube finds, up to 24 videos ("reely": 5). A new search ends the one before. */
+  search: (text: string) => ask("search", text) as Promise<Tube[]>,
+};
+
+/** PeerTube: hundreds of video sites that belong together. reely asks them, because
+ * an app can't name them all. For apps with "sepiasearch.org" in sites, and
+ * "reely": 5. The answers are cards. */
+export const peertube = {
+  search: (text: string) => ask("peertube-search", text) as Promise<Card[]>,
+  /** "name@site". */
+  channel: (id: string, count = 30) => ask("peertube-channel", id, { count }) as Promise<Card[]>,
+  /** The newest of one site: "framatube.org". */
+  newest: (site: string, count = 30) => ask("peertube-newest", site, { count }) as Promise<Card[]>,
+};
+
+/** What your app remembers on this box: a text, a number, a list, anything that
+ * JSON can hold, up to 64 kB for all of it ("reely": 5). It's gone when somebody
+ * removes the app completely. Which channels people follow, Watch later and
+ * how far they watched is reely's work already. */
+export const memory = {
+  get: <T>(key: string) => ask("recall", key) as Promise<T | null>,
+  /** null forgets it. */
+  set: (key: string, value: unknown) => ask("remember", key, { value: value ?? null }) as Promise<void>,
 };
 ```
 <!-- /types -->
@@ -145,6 +182,35 @@ for the videos you need; reely remembers the answers. On your own computer
 `try` and `check` need [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 `apps/nba` and `apps/nfl` are good examples.
 
+`youtube.search(text)` finds videos (`"reely": 5`).
+
+## Following channels
+
+With `"follow": true` in `app.json` the app gets the pages that YouTube has: a
+first page with new videos from the channels somebody follows, Watch later on
+that page, and "Follow" in the menu of a card. reely keeps the channels and asks
+for their new videos. The app does two things:
+
+- it says on every card which channel it's from: `by: { id, name }`, and when it
+  was put there: `at`;
+- it answers `channel(id, count)` with that channel's newest videos. `id` may also
+  be what somebody typed to follow one, so be kind to names and addresses.
+
+`home` may be empty then. `apps/youtube` is a good example, and it's short.
+
+## Remembering something
+
+`await memory.set("level", 3)` keeps it on the box, and
+`await memory.get<number>("level")` gives it back, or `null`. All of it together
+may be 64 kB. It needs `"reely": 5`. You don't need it for followed channels,
+Watch later or how far somebody watched.
+
+## PeerTube
+
+PeerTube is hundreds of sites, more than an app can name. So reely asks them:
+put `"sepiasearch.org"` in `sites` and use `peertube.search`, `peertube.channel`
+and `peertube.newest`. `play: (id) => ({ peertube: id })` plays one.
+
 ## The rules
 
 1. **Addresses are `https` and of your own `sites`**, for pictures, pages and
@@ -160,8 +226,8 @@ for the videos you need; reely remembers the answers. On your own computer
 5. **When something's wrong**, throw. The TV says "My App didn't answer". For
    a sentence of your own: `throw new Say("This film isn't there any more.")`.
    What you `console.log` goes to reely's log.
-6. **Nothing is remembered.** The app is started when it's needed and stopped
-   after five quiet minutes. Variables live that long; there's no storage.
+6. **Variables don't last.** The app is started when it's needed and stopped
+   after five quiet minutes. What has to stay goes in `memory`.
 7. **`search` gets whatever somebody types**: quotes, `&`, `%`, other alphabets.
    Encode it.
 8. **No accounts, no API keys, no tracking.** Everybody can read the code.

@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 5 }, "has to be 1"], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 6 }, "has to be 1"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -163,6 +163,52 @@ Deno.test("MLB: day by day in the season, the newest videos in the winter", asyn
   const season = await home();
   Deno.env.delete("REEL_FAKE_SEASON");
   equal(season.map((r) => r.items.map((c) => c.title)), [["Mets vs Marlins", "Dodgers vs Red Sox", "Blue Jays vs Orioles"], ["Rays vs Braves", "Rockies vs Yankees"], ["Dodgers vs Blue Jays · Game 5"]]);
+});
+
+Deno.test("YouTube: a search, and channels to follow", async () => {
+  Deno.env.set("REEL_YTDLP", root + "/tests/fake_ytdlp.py");
+  const r = await check(root + "/apps/youtube");
+  equal(r.problems.filter((p) => !p.startsWith("picture: ")), []);       // YouTube's own pictures aren't within reach everywhere
+  has(r.seen, "home: 0 rows"); has(r.seen, 'channel "Slow Rail": 5 videos'); has(r.seen, "YouTube railfilm_00");
+  const app = await Running.start(root + "/apps/youtube", ["youtube.com"]);
+  type C = { id: string; live?: boolean; by: { id: string } }[];
+  try {
+    const found = (await app.ask("search", "train")).answer as C;
+    equal([found.length, found[3].live, found[0].by.id], [4, true, "UCslowrail00000000000000"]);
+    for (const c of ["slowrail", "@slowrail", "https://www.youtube.com/@slowrail/videos", "UCslowrail00000000000000"]) equal(((await app.ask("channel", c)).answer as C).length, 5);
+    has([String((await app.ask("channel", "not a channel!")).error)], "That isn't a channel");
+  } finally { await app.stop(); }
+});
+
+Deno.test("PeerTube: reely asks the sites", async () => {
+  const p = new Deno.Command("python3", { args: [root + "/tests/fake_peertube.py"], stdout: "piped" }).spawn(), lines = p.stdout.pipeThrough(new TextDecoderStream()).getReader();
+  Deno.env.set("REEL_PEERTUBE", "http://127.0.0.1:" + /PORT (\d+)/.exec((await lines.read()).value!)![1]);
+  const app = await Running.start(root + "/apps/peertube", ["sepiasearch.org"]);
+  type C = { id: string; title: string; art: string; by: { id: string } }[];
+  try {
+    const home = (await app.ask("home")).answer as { title: string; items: C }[];
+    equal([home[0].title, home[0].items[0].title], ["New on Framatube", "What is PeerTube?"]);
+    const found = (await app.ask("search", "train")).answer as C;
+    equal(found.map((c) => c.title), ["Night train", "Bread in one bowl", "Live from the yard"]);
+    equal(addressProblem(found[1].art, ["sepiasearch.org"]), "");
+    if (!addressProblem("https://nas.local/static/1.jpg", ["sepiasearch.org"]) || !addressProblem("https://video.other.net/else", ["sepiasearch.org"])) throw new Error("too much");
+    equal(((await app.ask("channel", "https://tube.example.org/c/slow_rails/videos")).answer as C).map((c) => c.title), ["Night train", "Day train"]);
+    const play = (await app.ask("play", found[0].id)).answer;
+    equal([filmProblem(play, ["sepiasearch.org"]), filmProblem(play, ["a.example"]).includes("sepiasearch.org")], ["", true]);
+  } finally { await app.stop(); lines.releaseLock(); await p.stdout.cancel().catch(() => {}); p.kill(); await p.status; Deno.env.delete("REEL_PEERTUBE"); }
+});
+
+Deno.test("what an app remembers", async () => {
+  const code = `import { app, memory, video } from "reely";
+app({ home: async () => { const n = (await memory.get<number>("times") ?? 0) + 1; await memory.set("times", n); return [{ title: String(n), items: [video({ id: "1", title: "A" })] }]; },
+  open: async (id) => { await memory.set("big", "x".repeat(70000)); return { title: id }; }, play: () => ({ url: "https://a.example/1.mp4" }) });`;
+  const app = await Running.start(await store({ reely: 5 }, code) + "/apps/harbour", ["a.example"]);
+  try {
+    await app.ask("home");
+    equal(((await app.ask("home")).answer as { title: string }[])[0].title, "2");
+    has([String((await app.ask("open", "1")).error)], "64 kB");
+  } finally { await app.stop(); }
+  has((await lint(await store({}, code) + "/apps/harbour")).problems, '"reely": 5');
 });
 
 Deno.test("the list: new versions only, never changed, never older", async () => {

@@ -17,7 +17,7 @@ Read both before you do anything.
 
 **The app kit can only make apps with something to watch.** An app answers
 with rows of cards, and a card leads to a film or a sound that plays. It has no
-screens or buttons of its own, it can't remember anything, nobody can sign in,
+screens or buttons of its own, nobody can sign in,
 and `check` refuses an app without `play`. Most best-selling phone apps are
 games, chat, tools and shops, so most of the charts don't fit as they are.
 
@@ -138,7 +138,7 @@ in it may not change other files, and the check fails if it does.
   spread over hundreds of addresses.
 - There are up to 20 rows of 60 cards. On a page, `text` holds 1200 characters.
 - The name is up to 16 characters, and `about` up to 22.
-- Nothing is saved between two starts.
+- An app can remember 64 kB (`memory`), and people can follow channels in it.
 - The oldest box is slow: a small Celeron. Films in H.264 up to 1080p.
 - A sound file should play, but no app has done that yet. Try one before you plan
   ten of them.
@@ -156,8 +156,8 @@ the repository [TrisDel/reely](https://github.com/TrisDel/reely), `src/apps`,
    drawings before anything is built.
 3. Another chat works on reely as well. Read `HANDOVER.md` in that repository,
    and agree with the owner who changes reely, so that the two of you don't
-   change the same thing. The next free number for `"reely"` in `app.json` is 5,
-   and moving YouTube and PeerTube to the store was going to use it.
+   change the same thing. The next free number for `"reely"` in `app.json` is 6.
+   It is meant for pages to read, and 7 for apps that draw their own screen.
 4. `reely.ts` here and `apps/reely.ts` there have to stay the same.
 5. An app still gets no access to files, to other apps or to the home network.
 
@@ -183,8 +183,10 @@ chat can go on where you stopped.
 
 ## Where things are now
 
-- In the store: NBA, NFL, MLB and Old Films. Don't make those again.
-- Part of reely already: TV (Plex and Jellyfin), Music, Weather, Games (old
-  consoles), YouTube and PeerTube.
+- **On hold:** the owner wants the store to be able to do more before the many apps
+  are made. Ask him before you start.
+- In the store: NBA, NFL, MLB, Old Films, YouTube and PeerTube. Don't make those again.
+- Part of reely already: TV (Plex and Jellyfin), Music, Weather and Games (old
+  consoles).
 - On hold: an app for Hacker News videos (HackerTube). Leave it out.
-- The newest reely is 0.42.0, and it takes apps with `"reely"` up to 4.
+- reely 0.43.0 takes apps with `"reely"` up to 5.
