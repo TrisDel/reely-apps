@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798279761,
+ "serial": 1798284207,
  "apps": [
   {
    "id": "mlb",
@@ -76,6 +76,46 @@
     "app.json": "752cb2bc2bfb4363d42fda245b5b3d15919727f3d50500b318723356dae30699",
     "main.ts": "96f6b8ee4906840a368bff36f468b61c9522770c3e183b7f8540dbc71c72d160",
     "icon.png": "011b0deaac7fdf8859d49fa82bd6b76a4ad9879d3d126dfaae9166cca7ef44ea"
+   }
+  },
+  {
+   "id": "peertube",
+   "name": "PeerTube",
+   "version": "1.0.0",
+   "reely": 5,
+   "about": "Free videos, no ads",
+   "more": "Videos from hundreds of free sites that people and groups run themselves. Search them all at once and follow channels, without an account.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "sepiasearch.org"
+   ],
+   "follow": true,
+   "path": "apps/peertube/1.0.0",
+   "files": {
+    "app.json": "a8315f84e73754d470bd39122615a6ce5a8a34690ccec4049baf9bf9414092de",
+    "main.ts": "91465bac62b22da8a1facd929f4634146dbfd7ded675a4906e3b982b89dd2c0e",
+    "icon.png": "349efe033c10cfe2684e8a6d79065759d29deb3431bcca565fe06383dcaec102"
+   }
+  },
+  {
+   "id": "youtube",
+   "name": "YouTube",
+   "version": "1.0.0",
+   "reely": 5,
+   "about": "Videos and channels",
+   "more": "Search YouTube and follow channels without an account. New videos from the channels you follow are on the first page.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "youtube.com"
+   ],
+   "follow": true,
+   "path": "apps/youtube/1.0.0",
+   "files": {
+    "app.json": "1b47fcf3694daae5c9b0c9a91b167ac7874106b54a832fef9a6f4e329e50ff3d",
+    "main.ts": "c23ea03f85c5323680839102c63481e4576ab98cc5e0f3cc3f900e1f5068c62d",
+    "icon.png": "c9c98109ef71f4040354877d0ed36755508c073d72cf7b98c4ef1b251f596f77"
    }
   }
  ],
