@@ -8,6 +8,10 @@ the screens, handles the remote, plays the film, and gives every app search,
 Continue watching and Watch later. So an app is **one file that answers
 questions**. It has no screens, no buttons and no player.
 
+**Making many apps for the store's owner?** Read [HANDOVER.md](HANDOVER.md)
+first. It says what he asked for. The most important rule is that he sees an
+overview of the apps, and says yes to it, before you make any of them.
+
 ## The steps
 
 ```sh
@@ -29,6 +33,8 @@ request with only `apps/my-app/` in it.
 | `app.json` | what the app is |
 | `main.ts` | what it does; one file, imports only `"reely"` |
 | `icon.png` | its tile: 1040 × 640, rounded corners (132 px), see-through outside them |
+
+`tools/icon.py` makes the tile from two colours and a simple SVG drawing.
 
 `app.json`, every field:
 
