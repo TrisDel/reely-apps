@@ -1,7 +1,26 @@
 {
  "format": 1,
- "serial": 1798234451,
+ "serial": 1798266769,
  "apps": [
+  {
+   "id": "mlb",
+   "name": "MLB",
+   "version": "1.0.0",
+   "reely": 4,
+   "about": "Baseball highlights",
+   "more": "The highlights of every game, day by day, without the score. In the winter, when nobody plays, it shows the newest videos instead. They come from the MLB's channel on YouTube.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "youtube.com"
+   ],
+   "path": "apps/mlb/1.0.0",
+   "files": {
+    "app.json": "fc71a9b87e5eca8f9b74e3ba1ce1729e992e3f844bd9f4fe217dc8e192583620",
+    "main.ts": "fba333b008bc7d3d6a939fd9a60895d291acfdfeb59d6fc7b1fd9c857d5b3b9d",
+    "icon.png": "732e0e1c867dc71d567e2df4c2e96f5d1e5d63d94b702bc07c41d02d50f32c40"
+   }
+  },
   {
    "id": "nba",
    "name": "NBA",

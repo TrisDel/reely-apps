@@ -1,0 +1,11 @@
+{
+  "id": "mlb",
+  "name": "MLB",
+  "version": "1.0.0",
+  "reely": 4,
+  "about": "Baseball highlights",
+  "more": "The highlights of every game, day by day, without the score. In the winter, when nobody plays, it shows the newest videos instead. They come from the MLB's channel on YouTube.",
+  "by": "reely",
+  "licence": "MIT",
+  "sites": ["youtube.com"]
+}
