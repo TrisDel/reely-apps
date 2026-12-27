@@ -1,6 +1,6 @@
 // The world's earthquakes, from the US Geological Survey's feeds: free,
 // without a key, in the public domain, and updated every minute.
-import { app, article, type Block, type Card, type Page, type Row, Say } from "reely";
+import { type Answer, app, article, type Block, type Card, type Page, type Row, Say } from "reely";
 
 const FEED = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary";
 
@@ -147,4 +147,21 @@ async function quake(id: string): Promise<Page> {
   };
 }
 
-app({ home, open: (id) => id === "week" ? week() : id === "days" ? days() : quake(id) });
+// "Okay Nabu, ask Earthquakes where the last one was": the newest, the
+// strongest, the map or the chart.
+async function voice(words: string): Promise<Answer> {
+  const w = words.toLowerCase();
+  if (/\bmap\b|\bwhere (?:are|were) they\b/.test(w)) return { say: "Here's the week on a map", open: article({ id: "week", title: "The week on a map" }) };
+  if (/how many|\bchart\b|each day|busy/.test(w)) return { say: "How many there were each day", open: article({ id: "days", title: "How many each day" }) };
+  const week = await quakes("4.5_week");
+  if (!week.length) return { say: "The USGS has no strong earthquakes for the past week right now." };
+  const strongest = /strong|big|biggest|worst|largest/.test(w);
+  const q = strongest ? [...week].sort((a, b) => (b.properties.mag ?? 0) - (a.properties.mag ?? 0))[0]
+                      : [...week].sort((a, b) => b.properties.time - a.properties.time)[0];
+  if (!strongest && !/last|latest|newest|recent|new|where|when/.test(w)) {
+    return { say: "Ask for the last one, the strongest, the map, or how many a day." };
+  }
+  return { say: `${strongest ? "The strongest this week" : "The last one"} was ${mag(q)}, ${place(q)}, ${ago(q.properties.time)}`, open: card(q) };
+}
+
+app({ home, voice, open: (id) => id === "week" ? week() : id === "days" ? days() : quake(id) });

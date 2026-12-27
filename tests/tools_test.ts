@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 12 }, "is a number from 1 to 11"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 13 }, "is a number from 1 to 12"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);

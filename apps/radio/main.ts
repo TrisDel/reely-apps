@@ -2,7 +2,7 @@
 // volunteers keep up to date; reely asks it, because the stations themselves
 // are on thousands of sites. Every card is a station: OK plays it in reely's
 // music player, which also shows the song that's on, when a station says so.
-import { app, radio, type Row, Say, settings } from "reely";
+import { type Answer, app, radio, type Row, Say, settings } from "reely";
 
 // The names of the countries in "Stations from", as app.json has them.
 const NAMES: Record<string, string> = {
@@ -44,8 +44,36 @@ async function* home(): AsyncGenerator<Row[]> {
   if (!rows.some((r) => r)) throw new Say("Radio Browser didn't answer. Try again in a moment.");
 }
 
+// Words people use for a kind that Radio Browser calls something else.
+const ALSO: Record<string, string> = {
+  calm: "chillout", relaxing: "chillout", quiet: "chillout", chill: "chillout", lounge: "chillout",
+  talk: "news", "the news": "news", hiphop: "hip hop", rap: "hip hop", "r and b": "soul", "rnb": "soul",
+  "classical music": "classical", "eighties": "80s", "the eighties": "80s", "nineties": "90s", "the nineties": "90s",
+};
+
+// "Okay Nabu, ask Radio to play jazz": a station of that kind, or of that
+// name; "search for …" shows the search instead.
+async function voice(words: string): Promise<Answer> {
+  let w = words.toLowerCase().replace(/[.!?]/g, "").trim();
+  const look = w.match(/^(?:search(?: for)?|find|look for) (.+)$/);
+  if (look) return { search: look[1] };
+  w = w.replace(/^(?:please )?(?:play|put on|listen to|turn on|start|give me)\s+/, "").replace(/^(?:some|something|a|an)\s+/, "")
+       .replace(/\s+(?:music|radio|station|please)$/g, "").replace(/\s+(?:music|radio|station)$/, "").trim();
+  if (!w) return { say: "Say what you'd like to hear, for example \"ask Radio to play jazz\"." };
+  const word = ALSO[w] ?? w;
+  const kind = KINDS.find(([title, tag, other]) => [title.toLowerCase(), tag, other ?? ""].includes(word) || title.toLowerCase() === "the " + word);
+  let found = kind ? await radio.tag(kind[1], 10) : [];
+  if (!found.length && kind?.[2]) found = kind[2].startsWith("name:") ? await radio.search(kind[2].slice(5), 10) : await radio.tag(kind[2], 10);
+  if (!found.length) found = await radio.search(w, 10);
+  if (!found.length) found = await radio.tag(word, 10).catch(() => []);
+  const station = found[0];
+  if (!station) return { say: `I couldn't find a station for "${w}". Try a kind of music, or a station's name.` };
+  return { say: `Playing ${station.title}`, play: station };
+}
+
 app({
   home,
+  voice,
   // A station's name, or a kind of music: "jazz" finds both.
   search: async (text) => {
     const [named, kind] = await Promise.all([radio.search(text, 40), radio.tag(text.trim().toLowerCase(), 20).catch(() => [])]);
