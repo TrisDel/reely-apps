@@ -13,7 +13,17 @@ const LICENCES = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "M
   "GPL-3.0-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "EUPL-1.2", "Unlicense", "0BSD", "CC0-1.0"];
 const FILES = ["app.json", "main.ts", "icon.png", "README.md"];
 const KEYS = ["id", "name", "version", "reely", "about", "more", "by", "licence", "sites", "follow"];
-const CARD = ["kind", "id", "title", "sub", "art", "seconds", "web", "at", "live", "by"], ROW = ["title", "items"], PAGE = ["title", "facts", "text", "art", "from", "rows"];
+const CARD = ["kind", "id", "title", "sub", "art", "seconds", "web", "at", "live", "by"], ROW = ["title", "items"], PAGE = ["title", "facts", "text", "art", "from", "rows", "read"];
+/** What each "reely" in app.json is for; the last is the newest kit. */
+export const KITS: Record<number, string> = {
+  1: "the first one",
+  2: "for an app that uses YouTube or plays a part of a film (from, to)",
+  3: "when home gives its page bit by bit (yield)",
+  4: "for reely 0.40 and newer",
+  5: "when people can follow channels in it, or it remembers something, searches YouTube or shows PeerTube (reely 0.43)",
+  6: "for pages to read: article cards and read in a page (reely 0.47)",
+};
+export const KIT = Math.max(...Object.keys(KITS).map(Number));
 
 /** "titel" is close to "title". */
 export function meant(word: string, words: string[]): string | undefined {
@@ -87,7 +97,9 @@ export async function lint(folder: string): Promise<Found> {
   if (a.more !== undefined) words("more", 200, " on the page where it's added");
   words("by", 60);
   if (typeof a.version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(a.version)) problems.push('app.json: "version" is three numbers: "1.0.0".');
-  if (![1, 2, 3, 4, 5].includes(a.reely as number)) problems.push('app.json: "reely" has to be 1, 2 for an app that uses YouTube or plays a part of a film (from, to), 3 when home gives its page bit by bit (yield), 4 for reely 0.40 and newer, or 5 when people can follow channels in it, or it remembers something, searches YouTube or shows PeerTube (reely 0.43).');
+  if (!Number.isInteger(a.reely) || (a.reely as number) < 1 || (a.reely as number) > KIT) {
+    problems.push(`app.json: "reely" is a number from 1 to ${KIT}: ` + Object.entries(KITS).map(([n, what]) => `${n} ${what}`).join("; ") + ".");
+  }
   if (typeof a.licence !== "string") problems.push('app.json: "licence" is missing. Any open-source licence is fine: "MIT", for example.');
   else if (!LICENCES.includes(a.licence)) problems.push(`app.json: "${a.licence}" isn't a licence we know. One of: ${LICENCES.join(", ")}.`);
   if (!Array.isArray(a.sites) || a.sites.length < 1 || a.sites.length > 10) problems.push('app.json: "sites" names the one to ten websites the app reaches: ["archive.org"].');
@@ -103,6 +115,7 @@ export async function lint(folder: string): Promise<Found> {
   if (/\b(memory\s*\.\s*[gs]et|peertube\s*\.\s*(search|channel|newest)|youtube\s*\.\s*search)\b|\bpeertube\s*:/.test(code) || a.follow !== undefined) {
     if (Number(a.reely) < 5) problems.push('It follows channels, remembers something, searches YouTube or shows PeerTube: that takes "reely": 5 in app.json.');
   }
+  if (/\barticle\s*\(|\bread\s*:/.test(code) && Number(a.reely) < 6) problems.push('main.ts shows pages to read (article, read): that takes "reely": 6 in app.json.');
   if (/\byoutube\s*\.\s*search\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
   if (/\bpeertube\s*(\.\s*(search|channel|newest)\b|:)/.test(code) && Array.isArray(a.sites) && !a.sites.includes("sepiasearch.org")) problems.push('main.ts uses PeerTube: add "sepiasearch.org" to "sites" in app.json.');
   if (a.follow !== undefined && a.follow !== true) problems.push('app.json: "follow" is true, or it isn\'t there.');
@@ -355,7 +368,7 @@ export function lookAtCard(c: unknown, where: string, sites: string[]): string[]
   const p: string[] = [];
   if (!isObject(c)) return [`${where} isn't a card: make it with video({ … }) or poster({ … }).`];
   unknown(c, CARD, where, p);
-  if (c.kind !== "video" && c.kind !== "poster") p.push(`${where}: make it with video({ … }) or poster({ … }).`);
+  if (c.kind !== "video" && c.kind !== "poster" && c.kind !== "article") p.push(`${where}: make it with video({ … }), poster({ … }) or article({ … }).`);
   if (typeof c.id !== "string" || !c.id || c.id.length > 500) p.push(`${where}: "id" is a text of 1 to 500 characters.`);
   if (typeof c.title !== "string" || !c.title.trim()) p.push(`${where}: "title" is missing.`);
   if (c.sub !== undefined && typeof c.sub !== "string") p.push(`${where}: "sub" has to be a text.`);
@@ -394,5 +407,31 @@ export function lookAtPage(g: unknown, where: string, sites: string[]): string[]
   for (const k of ["text", "from"]) if (g[k] !== undefined && typeof g[k] !== "string") p.push(`${where}: "${k}" has to be a text.`);
   if (g.art) { const w = addressProblem(g.art, sites); if (w) p.push(`${where}: "art": ${w}.`); }
   if (g.rows !== undefined) p.push(...lookAtRows(g.rows, where, sites));
+  if (g.read !== undefined) p.push(...lookAtReading(g.read, where, sites));
+  return p;
+}
+const BLOCKS: Record<string, string[]> = { heading: ["heading"], text: ["text"], picture: ["picture", "caption"], quote: ["quote", "by"], list: ["list"], link: ["link", "id"] };
+export function lookAtReading(read: unknown, where: string, sites: string[]): string[] {
+  if (!Array.isArray(read)) return [`${where}: "read" is a list of blocks: [{ text: "…" }, { heading: "…" }, …].`];
+  const p: string[] = [];
+  if (read.length > 300) p.push(`${where}: "read" has ${read.length} blocks; reely shows 300.`);
+  let all = 0;
+  read.forEach((b, i) => {
+    const at = `${where}, block ${i + 1}`;
+    const kind = isObject(b) ? Object.keys(BLOCKS).find((k) => k in b) : undefined;
+    if (!isObject(b) || !kind) { p.push(`${at} is none of { heading }, { text }, { picture, caption }, { quote, by }, { list }, { link, id }.`); return; }
+    unknown(b, BLOCKS[kind], at, p);
+    const v = b[kind];
+    if (kind === "list") {
+      if (!Array.isArray(v) || !v.length || !v.every((x) => typeof x === "string" && x.trim())) p.push(`${at}: "list" is a list of texts.`);
+    } else if (typeof v !== "string" || !v.trim()) p.push(`${at}: "${kind}" has to be a text.`);
+    else if (kind === "text" && v.length > 5000) p.push(`${at}: a paragraph of ${v.length} characters; 5000 is the most, so split it.`);
+    else if (kind === "heading" && v.length > 200) p.push(`${at}: a heading of 200 characters is the most.`);
+    if (kind === "picture") { const w = addressProblem(v, sites); if (w) p.push(`${at}: "picture": ${w}.`); }
+    if (kind === "link" && (typeof b.id !== "string" || !b.id || b.id.length > 500)) p.push(`${at}: a link needs the "id" that open() gets: a text of 1 to 500 characters.`);
+    for (const k of ["caption", "by"]) if (b[k] !== undefined && typeof b[k] !== "string") p.push(`${at}: "${k}" has to be a text.`);
+    all += typeof v === "string" ? v.length : 0;
+  });
+  if (all > 120_000) p.push(`${where}: the page has ${all} characters of text; 120000 is the most.`);
   return p;
 }

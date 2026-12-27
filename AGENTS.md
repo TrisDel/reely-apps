@@ -43,7 +43,7 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube |
+| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube; `6` (reely 0.47) when it has pages to read |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
@@ -70,7 +70,8 @@ All the types:
 ```ts
 /** Something to show: a film, a video. */
 export type Card = {
-  kind: "video" | "poster";
+  /** "article": something to read, which opens a page to read ("reely": 6). */
+  kind: "video" | "poster" | "article";
   /** Yours: it comes back in open() and play(). */
   id: string;
   title: string;
@@ -101,7 +102,20 @@ export type Page = {
   /** Who it comes from: "the Internet Archive". */
   from?: string;
   rows?: Row[];
+  /** A page to read instead ("reely": 6): text, headings, pictures, quotes,
+   * lists and links, top to bottom. title is its heading, facts the small line
+   * above it, text the first lines in bigger letters, art the picture under
+   * them, and rows come at the end as links. */
+  read?: Block[];
 };
+/** One part of a page to read. A link opens open(id) of this app. */
+export type Block =
+  | { heading: string }
+  | { text: string }
+  | { picture: string; caption?: string }
+  | { quote: string; by?: string }
+  | { list: string[] }
+  | { link: string; id: string };
 export type App = {
   /** The first page. When it takes a while, give what you have so far with
    * async *home() { yield some; … yield all; }: each time the whole page as it
@@ -124,6 +138,8 @@ type WithoutKind = Omit<Card, "kind">;
 export const video = (card: WithoutKind): Card => ({ kind: "video", ...card });
 /** A tall picture, 2:3. */
 export const poster = (card: WithoutKind): Card => ({ kind: "poster", ...card });
+/** Something to read: a wide picture, and OK opens its page ("reely": 6). */
+export const article = (card: WithoutKind): Card => ({ kind: "article", ...card });
 
 /** Something the person may read: throw new Say("This film isn't there any more"). */
 export class Say extends Error {}
@@ -204,6 +220,38 @@ for their new videos. The app does two things:
 `await memory.get<number>("level")` gives it back, or `null`. All of it together
 may be 64 kB. It needs `"reely": 5`. You don't need it for followed channels,
 Watch later or how far somebody watched.
+
+## Pages to read
+
+News, an encyclopedia, recipes, stories: with `"reely": 6` an app can show text
+to read, and not only films. Make the card with `article({ … })`. When
+somebody chooses it, `open(id)` gives a page with `read`, a list of blocks from
+top to bottom:
+
+```ts
+open: async (id) => ({
+  title: "Night trains are back",
+  facts: ["Travel", "5 minutes to read"],
+  text: "The first lines, a bit bigger than the rest.",
+  art: "https://example.org/train.jpg",
+  read: [
+    { text: "A paragraph." },
+    { heading: "Where they go" },
+    { picture: "https://example.org/map.jpg", caption: "From Amsterdam to Vienna" },
+    { quote: "You fall asleep in one country and wake up in another.", by: "A guard" },
+    { list: ["Beds", "Seats", "A dining car"] },
+    { link: "The day train", id: "day-train" },
+  ],
+  from: "Example News, under CC BY 4.0",
+  rows: [{ title: "Read more", items: [article({ id: "x", title: "Another one" })] }],
+}),
+```
+
+The person scrolls with up and down; a `link` opens `open(id)` of your app as
+the next page, and the cards in `rows` come at the end. A paragraph may be 5000
+characters, a page 300 blocks and 120000 characters together. Plain text only:
+no HTML, no markdown. Give the words and pictures you may show, and say where
+they're from in `from`. `apps/wiki-reader` is an example.
 
 ## PeerTube
 
