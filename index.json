@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798399191,
+ "serial": 1798403456,
  "apps": [
   {
    "id": "clocks",
@@ -542,8 +542,8 @@
   {
    "id": "earthquakes",
    "name": "Earthquakes",
-   "version": "1.0.0",
-   "reely": 11,
+   "version": "1.1.0",
+   "reely": 12,
    "about": "Where the earth shook",
    "more": "The world's earthquakes of the past week on a map, how many there were each day, and each strong one with where it was and how deep. From the US Geological Survey, which measures them everywhere.",
    "by": "reely",
@@ -551,10 +551,10 @@
    "sites": [
     "earthquake.usgs.gov"
    ],
-   "path": "apps/earthquakes/1.0.0",
+   "path": "apps/earthquakes/1.1.0",
    "files": {
-    "app.json": "2e869b8b98e902f087baf697f8e552d5845087fde51eaa687e419e1536791d72",
-    "main.ts": "63c9d774baaa45e54b35cbc31814d2cf1dc93a6ecdd71231673cf2d92e880894",
+    "app.json": "d26f8070f77f566448d5fde58647cd8a647319f2526980b06b0137a5e3a3a626",
+    "main.ts": "96820bcdd0f1d9c21a6e8ef421c3539eac6ab4df8765f028e69882cc1495bc17",
     "icon.png": "58a0f5fd5ec401f40c06f956396c2c225e6bc7a0003a3c58da2003b7ca6866bf"
    }
   },
@@ -675,7 +675,7 @@
   {
    "id": "peertube",
    "name": "PeerTube",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "reely": 5,
    "about": "Free videos, no ads",
    "more": "Videos from hundreds of free sites that people and groups run themselves. Search them all at once and follow channels, without an account.",
@@ -685,17 +685,17 @@
     "sepiasearch.org"
    ],
    "follow": true,
-   "path": "apps/peertube/1.0.0",
+   "path": "apps/peertube/1.1.0",
    "files": {
-    "app.json": "a8315f84e73754d470bd39122615a6ce5a8a34690ccec4049baf9bf9414092de",
-    "main.ts": "91465bac62b22da8a1facd929f4634146dbfd7ded675a4906e3b982b89dd2c0e",
+    "app.json": "4d8a2c538e42a5141c0ff8fe304ad3473e87327fe66dd8cc4210f745442edeaf",
+    "main.ts": "d1bf5776c2b2dab13e633bc536d8cd5f5cafc08141a36fe1300e40d14cbd3e13",
     "icon.png": "349efe033c10cfe2684e8a6d79065759d29deb3431bcca565fe06383dcaec102"
    }
   },
   {
    "id": "podcasts",
    "name": "Podcasts",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "reely": 8,
    "about": "Listen on your TV",
    "more": "Find any podcast and listen to it on your TV, with the newest episode first. What's popular comes from Apple's podcast charts; the episodes come straight from each podcast's own feed.",
@@ -772,20 +772,20 @@
      ]
     }
    ],
-   "path": "apps/podcasts/1.1.0",
+   "path": "apps/podcasts/1.2.0",
    "files": {
-    "app.json": "cfcc376fa0641a78f959a9e18a38ae6b7c5629cd40ff199d19d8a2b29f132b8a",
-    "main.ts": "ecf59f741e093ff2ea3919863a23961cb241e33c957fb6c5c4b176e89da333e3",
+    "app.json": "f4f39cd0c665e6568ea3e66dbabbda46b1f173db82c2e3233e962a862625725a",
+    "main.ts": "d21ffff78dbb7e0841ff873da1460e4ade10e587e6264df89e69d2f8dbd7d34e",
     "icon.png": "262c736e89ce0f36f8a1892b1001a4823b1af984a6976f7be9e0d4dccb46741f"
    }
   },
   {
    "id": "radio",
    "name": "Radio",
-   "version": "1.2.0",
-   "reely": 8,
+   "version": "1.3.0",
+   "reely": 12,
    "about": "Stations from all over",
-   "more": "Tens of thousands of radio stations from all over the world, from the list that the volunteers of Radio Browser keep. Search for a station or a kind of music, or listen to what's popular.",
+   "more": "Tens of thousands of radio stations from all over the world, from the list that Radio Browser's volunteers keep. Search for a station or a kind of music, or say \"Okay Nabu, ask Radio to play jazz\".",
    "by": "reely",
    "licence": "MIT",
    "sites": [
@@ -915,10 +915,10 @@
      "default": true
     }
    ],
-   "path": "apps/radio/1.2.0",
+   "path": "apps/radio/1.3.0",
    "files": {
-    "app.json": "35e0c615f497f44751f2680359264ba38a927e727f608e67009e4a45dc8b1a39",
-    "main.ts": "4b158fdb9c85b522b32e0d084b23f5de2ee345c6799134806c03db2809831465",
+    "app.json": "80364dade34ef967409253ecccdd396268773de0c79fe90cd2789cf6edbd111b",
+    "main.ts": "6aaee457615f4cffcec6943d2578b690383c9f27b2268079de212a9907a698da",
     "icon.png": "36111ee3269988df2d1b4f93f3bb880fc8c399b63b1e4559265228cc313f6242"
    }
   },
