@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, filmProblem, lint, lookAtCard, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
+import { addressProblem, filmProblem, lint, lookAtCard, settingsProblems, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 8 }, "is a number from 1 to 7"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 9 }, "is a number from 1 to 8"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -212,6 +212,9 @@ Deno.test("radio and podcasts: reely asks the directories", async () => {
     const top = ((await radioApp.ask("home")).answer as { title: string; items: C }[]);
     equal(top[0].items.map((c) => c.title), ["Night Jazz", "Classic Hour", "News Now"]);             // not the one at home
     equal(top[0].items[2].art, undefined);
+    radioApp.settings.country = "BE";                                                            // what somebody chose
+    const belgium = ((await radioApp.ask("home")).answer as { title: string; items: C }[]);
+    equal([belgium[0].title, belgium[0].items.map((c) => c.title), belgium[1].title], ["Most listened to in Belgium", ["Classic Hour"], "Most listened to everywhere"]);
     const play = (await radioApp.ask("play", found[0].id)).answer as { radio: string };
     equal([filmProblem(play, ["radio-browser.info"]), await soundAt(play)], ["", at + "/sound/station1.mp3"]);
     has([filmProblem({ radio: "x" }, ["radio-browser.info"])], "no station's id");
@@ -228,6 +231,28 @@ Deno.test("radio and podcasts: reely asks the directories", async () => {
     equal([filmProblem(play, ["itunes.apple.com"]), await soundAt(play)], ["", at + "/sound/ep2.mp3"]);
   } finally { await pods.stop(); lines.releaseLock(); await p.stdout.cancel().catch(() => {}); p.kill(); await p.status; Deno.env.delete("REEL_RADIO"); Deno.env.delete("REEL_APPLE"); }
   has((await lint(await store({ reely: 6 }, `import { app, radio } from "reely"; app({ home: async () => [{ title: "A", items: await radio.top() }] });`) + "/apps/harbour")).problems, '"reely": 7');
+});
+
+Deno.test("settings", async () => {
+  const p = (settings: unknown) => settingsProblems(settings);
+  equal(p(undefined), []);
+  equal(p([{ id: "country", label: "Stations from", kind: "choice", default: "", choices: [{ value: "", label: "Everywhere" }, { value: "NL", label: "The Netherlands" }] },
+    { id: "clock", label: "Show the clock", kind: "switch", default: true }]), []);
+  for (const [bad, words] of [[{}, "is a list"], [[{ id: "A", label: "x", kind: "switch", default: true }], '"id"'], [[{ id: "a", label: "", kind: "switch", default: true }], '"label"'],
+    [[{ id: "a", label: "A", kind: "switch", default: "yes" }], "true or false"], [[{ id: "a", label: "A", kind: "choice", default: "x", choices: [{ value: "y", label: "Y" }, { value: "z", label: "Z" }] }], '"default"'],
+    [[{ id: "a", label: "A", kind: "choice", default: "y", choices: [{ value: "y", label: "Y" }] }], "2 to 40"], [[{ id: "a", label: "A", kind: "slider", default: 1 }], '"choice" or "switch"'],
+    [[{ id: "a", label: "A", kind: "switch", default: true }, { id: "a", label: "B", kind: "switch", default: false }], "twice"]] as [unknown, string][]) has(p(bad), words);
+  const code = `import { app, settings, video } from "reely";
+app({ home: async () => { const s = await settings<{ clock: boolean }>(); return [{ title: s.clock ? "On" : "Off", items: [video({ id: "1", title: "A" })] }]; }, play: () => ({ url: "https://a.example/1.mp4" }) });`;
+  const folder = await store({ reely: 8, settings: [{ id: "clock", label: "Show the clock", kind: "switch", default: true }] }, code) + "/apps/harbour";
+  const app = await Running.start(folder, ["a.example"]);
+  try {
+    equal(((await app.ask("home")).answer as { title: string }[])[0].title, "On");
+    app.settings.clock = false;
+    equal(((await app.ask("home")).answer as { title: string }[])[0].title, "Off");
+  } finally { await app.stop(); }
+  has((await lint(await store({ reely: 7 }, code) + "/apps/harbour")).problems, '"reely": 8');
+  has((await lint(await store({ reely: 8 }, code) + "/apps/harbour")).notes, 'no "settings"');
 });
 
 Deno.test("what an app remembers", async () => {
