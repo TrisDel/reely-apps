@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798357447,
+ "serial": 1798359471,
  "apps": [
   {
    "id": "mlb",
@@ -101,8 +101,8 @@
   {
    "id": "podcasts",
    "name": "Podcasts",
-   "version": "1.0.0",
-   "reely": 7,
+   "version": "1.1.0",
+   "reely": 8,
    "about": "Listen on your TV",
    "more": "Find any podcast and listen to it on your TV, with the newest episode first. What's popular comes from Apple's podcast charts; the episodes come straight from each podcast's own feed.",
    "by": "reely",
@@ -112,18 +112,84 @@
     "rss.marketingtools.apple.com",
     "mzstatic.com"
    ],
-   "path": "apps/podcasts/1.0.0",
+   "settings": [
+    {
+     "id": "charts",
+     "label": "What's popular in",
+     "kind": "choice",
+     "default": "us",
+     "choices": [
+      {
+       "value": "nl",
+       "label": "The Netherlands"
+      },
+      {
+       "value": "be",
+       "label": "Belgium"
+      },
+      {
+       "value": "de",
+       "label": "Germany"
+      },
+      {
+       "value": "fr",
+       "label": "France"
+      },
+      {
+       "value": "gb",
+       "label": "The United Kingdom"
+      },
+      {
+       "value": "ie",
+       "label": "Ireland"
+      },
+      {
+       "value": "es",
+       "label": "Spain"
+      },
+      {
+       "value": "it",
+       "label": "Italy"
+      },
+      {
+       "value": "se",
+       "label": "Sweden"
+      },
+      {
+       "value": "dk",
+       "label": "Denmark"
+      },
+      {
+       "value": "no",
+       "label": "Norway"
+      },
+      {
+       "value": "us",
+       "label": "The United States"
+      },
+      {
+       "value": "ca",
+       "label": "Canada"
+      },
+      {
+       "value": "au",
+       "label": "Australia"
+      }
+     ]
+    }
+   ],
+   "path": "apps/podcasts/1.1.0",
    "files": {
-    "app.json": "828027b62c5b07526d66e56dc3ecd53d5dfa35a4a530bf3763b2472927d9d296",
-    "main.ts": "3a95216e6e962ca000dacc5034ca10b38c67b405945e5e599da58d8c51a8ab7f",
+    "app.json": "cfcc376fa0641a78f959a9e18a38ae6b7c5629cd40ff199d19d8a2b29f132b8a",
+    "main.ts": "ecf59f741e093ff2ea3919863a23961cb241e33c957fb6c5c4b176e89da333e3",
     "icon.png": "262c736e89ce0f36f8a1892b1001a4823b1af984a6976f7be9e0d4dccb46741f"
    }
   },
   {
    "id": "radio",
    "name": "Radio",
-   "version": "1.0.0",
-   "reely": 7,
+   "version": "1.1.0",
+   "reely": 8,
    "about": "Stations from all over",
    "more": "Tens of thousands of radio stations from all over the world, from the list that the volunteers of Radio Browser keep. Search for a station, or listen to what's popular.",
    "by": "reely",
@@ -131,10 +197,134 @@
    "sites": [
     "radio-browser.info"
    ],
-   "path": "apps/radio/1.0.0",
+   "settings": [
+    {
+     "id": "country",
+     "label": "Stations from",
+     "kind": "choice",
+     "default": "",
+     "choices": [
+      {
+       "value": "",
+       "label": "Everywhere"
+      },
+      {
+       "value": "NL",
+       "label": "The Netherlands"
+      },
+      {
+       "value": "BE",
+       "label": "Belgium"
+      },
+      {
+       "value": "DE",
+       "label": "Germany"
+      },
+      {
+       "value": "FR",
+       "label": "France"
+      },
+      {
+       "value": "GB",
+       "label": "The United Kingdom"
+      },
+      {
+       "value": "IE",
+       "label": "Ireland"
+      },
+      {
+       "value": "ES",
+       "label": "Spain"
+      },
+      {
+       "value": "IT",
+       "label": "Italy"
+      },
+      {
+       "value": "PT",
+       "label": "Portugal"
+      },
+      {
+       "value": "AT",
+       "label": "Austria"
+      },
+      {
+       "value": "CH",
+       "label": "Switzerland"
+      },
+      {
+       "value": "DK",
+       "label": "Denmark"
+      },
+      {
+       "value": "SE",
+       "label": "Sweden"
+      },
+      {
+       "value": "NO",
+       "label": "Norway"
+      },
+      {
+       "value": "FI",
+       "label": "Finland"
+      },
+      {
+       "value": "PL",
+       "label": "Poland"
+      },
+      {
+       "value": "GR",
+       "label": "Greece"
+      },
+      {
+       "value": "TR",
+       "label": "Turkey"
+      },
+      {
+       "value": "US",
+       "label": "The United States"
+      },
+      {
+       "value": "CA",
+       "label": "Canada"
+      },
+      {
+       "value": "BR",
+       "label": "Brazil"
+      },
+      {
+       "value": "MX",
+       "label": "Mexico"
+      },
+      {
+       "value": "AU",
+       "label": "Australia"
+      },
+      {
+       "value": "JP",
+       "label": "Japan"
+      },
+      {
+       "value": "IN",
+       "label": "India"
+      },
+      {
+       "value": "ZA",
+       "label": "South Africa"
+      }
+     ]
+    },
+    {
+     "id": "kinds",
+     "label": "Rows by kind of music",
+     "kind": "switch",
+     "default": true
+    }
+   ],
+   "path": "apps/radio/1.1.0",
    "files": {
-    "app.json": "b4ad1631d49ad1800a6433a7dd65375cd264e08300ddfe837ac9bf02908256ba",
-    "main.ts": "909a1bd17f684004c9e0cb4143c41e8ba1a230ac38f93f5d9e975b4556f244a4",
+    "app.json": "2a60e32553a8c42615699b5080c3bf85678d91f9cfa230f07e00a7d367360f3d",
+    "main.ts": "4c69ebea138d04d2f200f1596367464441d3fcd7b3129202b1b220ea45cd0553",
     "icon.png": "36111ee3269988df2d1b4f93f3bb880fc8c399b63b1e4559265228cc313f6242"
    }
   },
