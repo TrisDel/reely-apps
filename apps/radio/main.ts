@@ -10,7 +10,13 @@ const NAMES: Record<string, string> = {
   PT: "Portugal", AT: "Austria", CH: "Switzerland", DK: "Denmark", SE: "Sweden", NO: "Norway", FI: "Finland", PL: "Poland", GR: "Greece",
   TR: "Turkey", US: "the United States", CA: "Canada", BR: "Brazil", MX: "Mexico", AU: "Australia", JP: "Japan", IN: "India", ZA: "South Africa",
 };
-const KINDS: [string, string][] = [["News and talk", "news"], ["Jazz", "jazz"], ["Classical", "classical"], ["Chill", "chillout"], ["Rock", "rock"], ["Pop", "pop"]];
+// Up to 18 kinds, so that with the two rows of what's popular there are 20.
+const KINDS: [string, string][] = [
+  ["News and talk", "news"], ["Pop", "pop"], ["Rock", "rock"], ["Dance", "dance"], ["Electronic", "electronic"],
+  ["Hip hop", "hip hop"], ["Soul and R&B", "soul"], ["Jazz", "jazz"], ["Blues", "blues"], ["Classical", "classical"],
+  ["Country", "country"], ["Reggae", "reggae"], ["Latin", "latin"], ["Metal", "metal"], ["Indie", "indie"],
+  ["The 80s", "80s"], ["The 90s", "90s"], ["Chill", "chillout"],
+];
 
 async function* home(): AsyncGenerator<Row[]> {
   const { country, kinds } = await settings<{ country: string; kinds: boolean }>();
@@ -33,6 +39,11 @@ async function* home(): AsyncGenerator<Row[]> {
 
 app({
   home,
-  search: (text) => radio.search(text, 40),
+  // A station's name, or a kind of music: "jazz" finds both.
+  search: async (text) => {
+    const [named, kind] = await Promise.all([radio.search(text, 40), radio.tag(text.trim().toLowerCase(), 20).catch(() => [])]);
+    const seen = new Set(named.map((c) => c.id));
+    return [...named, ...kind.filter((c) => !seen.has(c.id))].slice(0, 60);
+  },
   play: (id) => ({ radio: id }),
 });
