@@ -62,6 +62,17 @@ export async function check(folder: string, say: (line: string) => void = () => 
     if (toWatch && !app.can.includes("play")) problems.push("There's no play: a card has to lead to something to watch.");
     if (cards.some((c) => c.kind === "album") && !app.can.includes("open")) problems.push("There's no open: an album card has to lead to its page.");
     if (cards.some((c) => c.kind === "article") && !app.can.includes("open")) problems.push("There's no open: a card to read has to lead to its page.");
+    const tryPlay = async (c: Card) => {
+        const r = await app.ask("play", c.id), at = `play "${c.title}"`, film = r.answer as { url?: string; youtube?: string; peertube?: string; radio?: string; podcast?: string; from?: number; to?: number } | undefined;
+        let url = film?.url;
+        const wrong = r.error !== undefined ? `no answer. ${why(r)}` : filmProblem(film, sites);
+        if (wrong) problems.push(`${at}: ${wrong}.`);
+        else if (film && ("radio" in film || "podcast" in film)) {
+          try { url = await soundAt(film); const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); } catch (e) { problems.push(`${at}: ${(e as Error).message}.`); }
+        } else if (film && "peertube" in film) { const w = await peertubeProblem(String(film.peertube)); if (w) problems.push(`${at}: ${w}.`); }
+        else if (url) { const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); }
+        seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : film?.peertube ? "PeerTube " + film.peertube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
+    };
     for (const c of some) {
       if (app.can.includes("open") && c.kind !== "sound") {
         const r = await app.ask("open", c.id), at = `open "${c.title}"`;
@@ -73,18 +84,11 @@ export async function check(folder: string, say: (line: string) => void = () => 
         if (pictures[0] && !addressProblem(pictures[0].picture, sites)) { const w = await reach(pictures[0].picture, "picture"); if (w) problems.push(`${at}: ${w}.`); }
         const words = Array.isArray(read) ? read.reduce((n: number, b) => n + (isObject(b) ? String(Object.values(b)[0] ?? "").split(/\s+/).length : 0), 0) : 0;
         seen.push(`${at}: ${r.ms} ms` + (Array.isArray(read) ? `, ${read.length} blocks to read, ${words} words, ${pictures.length} pictures` : ""));
+        // An album's page: its first sound plays too.
+        const first = c.kind === "album" ? (r.answer as { rows?: Row[] } | undefined)?.rows?.[0]?.items?.[0] : undefined;
+        if (first && first.kind === "sound" && app.can.includes("play")) await tryPlay(first);
       }
-      if (app.can.includes("play") && c.kind !== "article" && c.kind !== "album") {
-        const r = await app.ask("play", c.id), at = `play "${c.title}"`, film = r.answer as { url?: string; youtube?: string; peertube?: string; radio?: string; podcast?: string; from?: number; to?: number } | undefined;
-        let url = film?.url;
-        const wrong = r.error !== undefined ? `no answer. ${why(r)}` : filmProblem(film, sites);
-        if (wrong) problems.push(`${at}: ${wrong}.`);
-        else if (film && ("radio" in film || "podcast" in film)) {
-          try { url = await soundAt(film); const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); } catch (e) { problems.push(`${at}: ${(e as Error).message}.`); }
-        } else if (film && "peertube" in film) { const w = await peertubeProblem(String(film.peertube)); if (w) problems.push(`${at}: ${w}.`); }
-        else if (url) { const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); }
-        seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : film?.peertube ? "PeerTube " + film.peertube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
-      }
+      if (app.can.includes("play") && c.kind !== "article" && c.kind !== "album") await tryPlay(c);
     }
     const by = cards.find((c) => c.by)?.by;
     if (about.follow && !by) problems.push('No card says which channel it\'s from ("by"), so nobody can follow one.');

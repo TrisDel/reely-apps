@@ -7,5 +7,5 @@
   "more": "Find any podcast and listen to it on your TV, with the newest episode first. What's popular comes from Apple's podcast charts; the episodes come straight from each podcast's own feed.",
   "by": "reely",
   "licence": "MIT",
-  "sites": ["itunes.apple.com", "rss.applemarketingtools.com", "mzstatic.com"]
+  "sites": ["itunes.apple.com", "rss.marketingtools.apple.com", "mzstatic.com"]
 }

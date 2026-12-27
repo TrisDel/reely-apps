@@ -2,7 +2,7 @@
 // and reely reads each podcast's own feed for the episodes. No account, no key.
 import { album, app, type Card, type Page, podcasts, type Row, Say } from "reely";
 
-const CHARTS = "https://rss.applemarketingtools.com/api/v2";
+const CHARTS = "https://rss.marketingtools.apple.com/api/v2";
 const COUNTRIES: [string, string][] = [["Popular in the Netherlands", "nl"], ["Popular in the United States", "us"], ["Popular in the United Kingdom", "gb"]];
 
 type Chart = { feed?: { results?: { id: string; name: string; artistName?: string; artworkUrl100?: string }[] } };

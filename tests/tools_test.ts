@@ -216,7 +216,7 @@ Deno.test("radio and podcasts: reely asks the directories", async () => {
     equal([filmProblem(play, ["radio-browser.info"]), await soundAt(play)], ["", at + "/sound/station1.mp3"]);
     has([filmProblem({ radio: "x" }, ["radio-browser.info"])], "no station's id");
   } finally { await radioApp.stop(); }
-  const pods = await Running.start(root + "/apps/podcasts", ["itunes.apple.com", "rss.applemarketingtools.com", "mzstatic.com"]);
+  const pods = await Running.start(root + "/apps/podcasts", ["itunes.apple.com", "rss.marketingtools.apple.com", "mzstatic.com"]);
   try {
     const found = (await pods.ask("search", "trains")).answer as C;
     equal(found.map((c) => [c.kind, c.id, c.title]), [["album", "1001", "Slow Trains"]]);
