@@ -11,11 +11,11 @@ const NAMES: Record<string, string> = {
   TR: "Turkey", US: "the United States", CA: "Canada", BR: "Brazil", MX: "Mexico", AU: "Australia", JP: "Japan", IN: "India", ZA: "South Africa",
 };
 // Up to 18 kinds, so that with the two rows of what's popular there are 20.
-const KINDS: [string, string][] = [
-  ["News and talk", "news"], ["Pop", "pop"], ["Rock", "rock"], ["Dance", "dance"], ["Electronic", "electronic"],
-  ["Hip hop", "hip hop"], ["Soul and R&B", "soul"], ["Jazz", "jazz"], ["Blues", "blues"], ["Classical", "classical"],
+const KINDS: [string, string, string?][] = [
+  ["News and talk", "news"], ["Pop", "pop"], ["Rock", "rock"], ["Dance", "dance"], ["Electronic", "electronic", "electro"],
+  ["Hip hop", "hip hop", "hiphop"], ["Soul and R&B", "soul", "rnb"], ["Jazz", "jazz"], ["Blues", "blues"], ["Classical", "classical"],
   ["Country", "country"], ["Reggae", "reggae"], ["Latin", "latin"], ["Metal", "metal"], ["Indie", "indie"],
-  ["The 80s", "80s"], ["The 90s", "90s"], ["Chill", "chillout"],
+  ["The 80s", "80s", "80er"], ["The 90s", "90s", "90er"], ["Chill", "chillout", "chill"],
 ];
 
 async function* home(): AsyncGenerator<Row[]> {
@@ -23,7 +23,11 @@ async function* home(): AsyncGenerator<Row[]> {
   const wanted: [string, () => ReturnType<typeof radio.top>][] = [];
   if (country) wanted.push([`Most listened to in ${NAMES[country] ?? country}`, () => radio.top(country, 40)]);
   wanted.push([country ? "Most listened to everywhere" : "Most listened to", () => radio.top("", 30)]);
-  if (kinds) for (const [title, tag] of KINDS) wanted.push([title, () => radio.tag(tag, 20)]);
+  // Some kinds go by two names on Radio Browser: the second when the first has none.
+  if (kinds) for (const [title, tag, other] of KINDS) wanted.push([title, async () => {
+    const found = await radio.tag(tag, 20);
+    return found.length || !other ? found : await radio.tag(other, 20);
+  }]);
   const rows: (Row | null)[] = wanted.map(() => null);
   // Each row as soon as it's there, in its own place.
   const asked = wanted.map(([title, get], i) =>
