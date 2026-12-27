@@ -1,6 +1,6 @@
 // Podcasts. Apple's charts say what's popular, its search finds the rest,
 // and reely reads each podcast's own feed for the episodes. No account, no key.
-import { album, app, type Card, type Page, podcasts, type Row, Say, settings } from "reely";
+import { album, type Answer, app, type Card, type Page, podcasts, type Row, Say, settings } from "reely";
 
 const CHARTS = "https://rss.marketingtools.apple.com/api/v2";
 const NAMES: Record<string, string> = {
@@ -75,8 +75,25 @@ async function open(id: string): Promise<Page> {
   return { title: p.title, facts: [p.sub ?? "", `${p.episodes.length} episodes`].filter((f) => f), text: p.text, art: p.art, rows };
 }
 
+// "Okay Nabu, ask Podcasts to play The Daily": its newest episode.
+async function voice(words: string): Promise<Answer> {
+  let w = words.toLowerCase().replace(/[?.!]/g, "").trim();
+  const look = w.match(/^(?:search(?: for)?|find|look for) (.+)$/);
+  if (look) return { search: look[1] };
+  w = w.replace(/^(?:please )?(?:play|put on|listen to|start)\s+/, "").replace(/^(?:the )?(?:newest|latest|last|new) (?:episode )?(?:of )?/, "")
+       .replace(/\s+(?:podcast|please)$/, "").trim();
+  if (!w) return { say: "Say which podcast, for example \"ask Podcasts to play The Daily\"." };
+  const [show] = await podcasts.search(w, 5);
+  if (!show) return { say: `I couldn't find a podcast called "${w}".` };
+  const p = await podcasts.podcast(show.id);
+  const newest = p.episodes[0];
+  if (!newest) return { say: `${show.title} has no episodes right now.`, open: show };
+  return { say: `The newest episode of ${p.title}`, play: newest };
+}
+
 app({
   home,
+  voice,
   search: (text) => podcasts.search(text, 30),
   open,
   play: (id) => ({ podcast: id }),

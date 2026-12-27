@@ -1,7 +1,7 @@
 // The next rocket launches, from Launch Library 2 by The Space Devs: free to
 // use without a key, about 15 questions an hour. Its messages say when one
 // lifts off soon.
-import { app, article, type Block, type Card, type Note, type Page, type Row, Say } from "reely";
+import { type Answer, app, article, type Block, type Card, type Note, type Page, type Row, Say } from "reely";
 
 const API = "https://ll.thespacedevs.com/2.3.0";
 
@@ -90,4 +90,16 @@ async function watch(): Promise<Note[]> {
     });
 }
 
-app({ home, open, watch });
+// "Okay Nabu, ask Launches when the next one is": the next launch, said and opened.
+async function voice(words: string): Promise<Answer> {
+  const w = words.toLowerCase();
+  const next = await launches("/launches/upcoming/?limit=10&mode=normal");
+  if (!next.length) return { say: "No launches are planned right now." };
+  // "the next starship", "when does falcon go": the first whose name has that word.
+  const named = next.find((l) => w.split(/\s+/).some((x) => x.length > 3 && !["next", "launch", "when", "does", "rocket", "going", "lift"].includes(x) && l.name.toLowerCase().includes(x)));
+  const l = named ?? next[0];
+  const { rocket, what } = parts(l);
+  return { say: `${rocket} with ${what} lifts off ${soon(l.net)}`, open: card(l) };
+}
+
+app({ home, open, watch, voice });

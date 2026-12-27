@@ -652,6 +652,20 @@ export function mapProblems(m: unknown, at: string): string[] {
   if (m.zoom !== undefined && !(Number.isInteger(m.zoom) && (m.zoom as number) >= 2 && (m.zoom as number) <= 17)) p.push(`${at}: "zoom" is 2 (the world) to 17 (a street).`);
   return p;
 }
+/** What voice() answers ("reely": 12). */
+export function lookAtAnswer(a: unknown, where: string, sites: string[]): string[] {
+  if (!isObject(a)) return [`${where}: voice answers { say, open, play, search }.`];
+  const p: string[] = [];
+  unknown(a, ["say", "open", "play", "search"], where, p);
+  if (a.say !== undefined && (typeof a.say !== "string" || !a.say.trim())) p.push(`${where}: "say" is a short sentence.`);
+  else if (typeof a.say === "string" && a.say.length > 120) p.push(`${where}: "say" has ${a.say.length} characters; keep it under 120, so it fits in two lines.`);
+  if (a.search !== undefined && (typeof a.search !== "string" || !a.search.trim())) p.push(`${where}: "search" is the words to search for.`);
+  const actions = ["open", "play", "search"].filter((k) => a[k] !== undefined);
+  if (actions.length > 1) p.push(`${where}: give one of open, play and search, not ${actions.join(" and ")}.`);
+  if (!actions.length && a.say === undefined) p.push(`${where}: an empty answer; say at least what people can ask.`);
+  for (const k of ["open", "play"]) if (a[k] !== undefined) p.push(...lookAtCard(a[k], `${where}, ${k}`, sites));
+  return p;
+}
 export function lookAtReading(read: unknown, where: string, sites: string[]): string[] {
   if (!Array.isArray(read)) return [`${where}: "read" is a list of blocks: [{ text: "…" }, { heading: "…" }, …].`];
   const p: string[] = [];

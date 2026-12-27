@@ -2,7 +2,7 @@
 // read ones, this day in history), a search, and every article as a page to
 // read. Wikipedia's API needs no key; its texts are CC BY-SA, which is why
 // every page says where it's from.
-import { app, article, type Block, type Card, type Page, type Row, Say } from "reely";
+import { type Answer, app, article, type Block, type Card, type Page, type Row, Say } from "reely";
 
 const WIKI = "https://en.wikipedia.org";
 // Wikipedia asks every program to say who it is.
@@ -133,4 +133,16 @@ async function open(id: string): Promise<Page> {
   };
 }
 
-app({ home, search, open });
+// "Okay Nabu, ask Wiki Reader about the Eiffel Tower": the article that fits best.
+async function voice(words: string): Promise<Answer> {
+  const w = words.toLowerCase().replace(/[?.!]/g, "").trim()
+    .replace(/^(?:tell me |show me |read me |find |look up |search for |open )?(?:about |for )?(?:what|who|where) (?:is|was|are|were) /, "")
+    .replace(/^(?:tell me |show me |read me |find |look up |search for |open )?(?:about |for )?/, "")
+    .replace(/^(?:the article (?:about|on) )/, "").trim();
+  if (!w) return { say: "Say what you'd like to read about, for example \"ask Wiki Reader about the Eiffel Tower\"." };
+  const [first] = await search(w);
+  if (!first) return { say: `Wikipedia has no article about "${w}".` };
+  return { say: `Here's ${first.title}`, open: first };
+}
+
+app({ home, search, open, voice });
