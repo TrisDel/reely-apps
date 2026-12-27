@@ -37,6 +37,7 @@ app({
 | <img src="apps/podcasts/icon.png" width="78" alt=""> | **Podcasts** | Find any podcast and listen to it, with the newest episode first |
 | <img src="apps/memory/icon.png" width="78" alt=""> | **Memory** | The card game: find the pairs, with the remote or a game controller |
 | <img src="apps/clocks/icon.png" width="78" alt=""> | **Clocks** | Four big clocks with the time in cities around the world |
+| <img src="apps/earthquakes/icon.png" width="78" alt=""> | **Earthquakes** | The world's earthquakes of the past week, on a map and in a chart |
 | <img src="apps/launches/icon.png" width="78" alt=""> | **Launches** | The next rocket launches, and a message just before one lifts off |
 
 On your TV you'll find them on the Apps page, under **From the store** (you

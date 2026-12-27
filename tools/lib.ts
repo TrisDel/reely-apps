@@ -53,6 +53,7 @@ export const KITS: Record<number, string> = {
   8: "when it has settings in app.json (reely 0.49)",
   9: "for a screen of its own: screen cards, screen, key and tick, or no sites at all (reely 0.50)",
   10: "for short messages over what plays: watch (reely 0.51)",
+  11: "for charts and maps on a page to read (reely 0.54)",
 };
 export const KIT = Math.max(...Object.keys(KITS).map(Number));
 
@@ -159,6 +160,7 @@ export async function lint(folder: string): Promise<Found> {
   if (/\bscreen\s*\(|\bscreen\s*:|\btick\s*:/.test(code) && Number(a.reely) < 9) problems.push('main.ts has a screen of its own: that takes "reely": 9 in app.json.');
   if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && Number(a.reely) < 8) problems.push('main.ts asks for its settings: that takes "reely": 8 in app.json.');
   if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && a.settings === undefined) notes.push('main.ts asks for its settings, but app.json has no "settings": it gets { }.');
+  if (/\b(chart|map)\s*:\s*\{/.test(code) && Number(a.reely) < 11) problems.push('main.ts has a chart or a map on a page: that takes "reely": 11 in app.json.');
   if (/\barticle\s*\(|\bread\s*:/.test(code) && Number(a.reely) < 6) problems.push('main.ts shows pages to read (article, read): that takes "reely": 6 in app.json.');
   if (/\byoutube\s*\.\s*search\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
   if (/\bpeertube\s*(\.\s*(search|channel|newest)\b|:)/.test(code) && Array.isArray(a.sites) && !a.sites.includes("sepiasearch.org")) problems.push('main.ts uses PeerTube: add "sepiasearch.org" to "sites" in app.json.');
@@ -616,7 +618,38 @@ export function lookAtScene(g: unknown, where: string, sites: string[]): string[
   });
   return p.slice(0, 20);
 }
-const BLOCKS: Record<string, string[]> = { heading: ["heading"], text: ["text"], picture: ["picture", "caption"], quote: ["quote", "by"], list: ["list"], link: ["link", "id"] };
+const BLOCKS: Record<string, string[]> = { heading: ["heading"], text: ["text"], picture: ["picture", "caption"], quote: ["quote", "by"], list: ["list"], link: ["link", "id"], chart: ["chart"], map: ["map"] };
+const num = (x: unknown) => typeof x === "number" && Number.isFinite(x);
+/** A chart block ("reely": 11). */
+export function chartProblems(c: unknown, at: string): string[] {
+  const p: string[] = [];
+  if (!isObject(c)) return [`${at}: "chart" is { kind, labels, series }.`];
+  unknown(c, ["kind", "title", "unit", "labels", "series", "caption"], at, p);
+  if (c.kind !== "line" && c.kind !== "bar") p.push(`${at}: a chart's "kind" is "line" or "bar".`);
+  const labels = c.labels;
+  if (!Array.isArray(labels) || labels.length < 2 || labels.length > 60 || !labels.every((l) => typeof l === "string")) p.push(`${at}: "labels" is a list of 2 to 60 texts, one for each value.`);
+  if (!Array.isArray(c.series) || !c.series.length || c.series.length > 4) p.push(`${at}: "series" is a list of 1 to 4: [{ name: "Rain", values: [3, 0, 7] }].`);
+  else c.series.forEach((s, i) => {
+    if (!isObject(s) || !Array.isArray(s.values) || !s.values.every((v) => v === null || num(v))) p.push(`${at}, series ${i + 1}: "values" is a list of numbers, or null for a gap.`);
+    else if (Array.isArray(labels) && s.values.length !== labels.length) p.push(`${at}, series ${i + 1}: ${s.values.length} values for ${labels.length} labels.`);
+  });
+  for (const k of ["title", "unit", "caption"]) if (c[k] !== undefined && typeof c[k] !== "string") p.push(`${at}: "${k}" has to be a text.`);
+  return p;
+}
+/** A map block ("reely": 11). */
+export function mapProblems(m: unknown, at: string): string[] {
+  const p: string[] = [];
+  if (!isObject(m)) return [`${at}: "map" is { lat, lon, zoom, pins }.`];
+  unknown(m, ["lat", "lon", "zoom", "pins", "caption"], at, p);
+  const place = (o: Record<string, unknown>) => num(o.lat) && num(o.lon) && Math.abs(o.lat as number) <= 85 && Math.abs(o.lon as number) <= 180;
+  const pins = m.pins;
+  if (pins !== undefined && (!Array.isArray(pins) || pins.length > 50)) p.push(`${at}: "pins" is a list of up to 50: [{ lat, lon, label }].`);
+  else (pins ?? []).forEach((x: unknown, i: number) => { if (!isObject(x) || !place(x)) p.push(`${at}, pin ${i + 1}: needs "lat" (-85 to 85) and "lon" (-180 to 180).`); });
+  if ((m.lat !== undefined || m.lon !== undefined) && !place(m)) p.push(`${at}: "lat" is -85 to 85 and "lon" -180 to 180.`);
+  if (m.lat === undefined && !(Array.isArray(pins) && pins.length)) p.push(`${at}: give a place (lat and lon) or at least one pin.`);
+  if (m.zoom !== undefined && !(Number.isInteger(m.zoom) && (m.zoom as number) >= 2 && (m.zoom as number) <= 17)) p.push(`${at}: "zoom" is 2 (the world) to 17 (a street).`);
+  return p;
+}
 export function lookAtReading(read: unknown, where: string, sites: string[]): string[] {
   if (!Array.isArray(read)) return [`${where}: "read" is a list of blocks: [{ text: "…" }, { heading: "…" }, …].`];
   const p: string[] = [];
@@ -625,9 +658,11 @@ export function lookAtReading(read: unknown, where: string, sites: string[]): st
   read.forEach((b, i) => {
     const at = `${where}, block ${i + 1}`;
     const kind = isObject(b) ? Object.keys(BLOCKS).find((k) => k in b) : undefined;
-    if (!isObject(b) || !kind) { p.push(`${at} is none of { heading }, { text }, { picture, caption }, { quote, by }, { list }, { link, id }.`); return; }
+    if (!isObject(b) || !kind) { p.push(`${at} is none of { heading }, { text }, { picture, caption }, { quote, by }, { list }, { link, id }, { chart }, { map }.`); return; }
     unknown(b, BLOCKS[kind], at, p);
     const v = b[kind];
+    if (kind === "chart") { p.push(...chartProblems(v, at)); return; }
+    if (kind === "map") { p.push(...mapProblems(v, at)); return; }
     if (kind === "list") {
       if (!Array.isArray(v) || !v.length || !v.every((x) => typeof x === "string" && x.trim())) p.push(`${at}: "list" is a list of texts.`);
     } else if (typeof v !== "string" || !v.trim()) p.push(`${at}: "${kind}" has to be a text.`);
