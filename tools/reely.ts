@@ -1,7 +1,7 @@
 // deno task new my-app          a new app to start from
 // deno task check apps/my-app   everything GitHub checks too
 // deno task try apps/my-app     what it shows, printed (also: try … search words, open ID, play ID, channel ID)
-import { addressProblem, canAskYouTube, filmProblem, type Found, isObject, lint, lookAtNotes, lookAtScene, soundAt, lookAtCard, lookAtPage, lookAtRows, peertubeProblem, root, Running, types } from "./lib.ts";
+import { addressProblem, canAskYouTube, filmProblem, type Found, isObject, lint, lookAtAnswer, lookAtNotes, lookAtScene, soundAt, lookAtCard, lookAtPage, lookAtRows, peertubeProblem, root, Running, types } from "./lib.ts";
 
 type Card = { kind?: string; id: string; title: string; sub?: string; art?: string; by?: { id: string; name: string } };
 type Page = { read?: unknown[] };
@@ -118,6 +118,14 @@ export async function check(folder: string, say: (line: string) => void = () => 
       if (r.error !== undefined) problems.push(`watch: no answer. ${why(r)}`);
       else { problems.push(...lookAtNotes(r.answer, "watch", sites)); seen.push(`watch: ${(r.answer as unknown[]).length} messages, ${r.ms} ms`); }
     } else if (about.watch) problems.push('app.json has "watch", but main.ts has no watch.');
+    // Spoken to: something it can't understand, and the name of one of its own cards.
+    if (app.can.includes("voice")) {
+      for (const words of ["hello there", ...(cards[0] ? [`play ${cards[0].title}`] : [])]) {
+        const r = await app.ask("voice", words), at = `voice "${words}"`;
+        if (r.error !== undefined) problems.push(`${at}: no answer. ${why(r)}`);
+        else { problems.push(...lookAtAnswer(r.answer, at, sites)); seen.push(`${at}: ${JSON.stringify((r.answer as Record<string, unknown>).say ?? "")}${["open", "play", "search"].filter((k) => (r.answer as Record<string, unknown>)[k]).map((k) => ", " + k).join("")}, ${r.ms} ms`); }
+      }
+    }
     const by = cards.find((c) => c.by)?.by;
     if (about.follow && !by) problems.push('No card says which channel it\'s from ("by"), so nobody can follow one.');
     if (about.follow && by && app.can.includes("channel")) {

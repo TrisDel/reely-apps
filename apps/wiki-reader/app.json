@@ -1,8 +1,8 @@
 {
   "id": "wiki-reader",
   "name": "Wiki Reader",
-  "version": "1.0.0",
-  "reely": 6,
+  "version": "1.1.0",
+  "reely": 12,
   "about": "Wikipedia on your TV",
   "more": "Today's article, what many people read, and what happened on this day, from the English Wikipedia. Read it from the couch, and search for anything.",
   "by": "reely",
