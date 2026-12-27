@@ -68,7 +68,9 @@ export async function check(folder: string, say: (line: string) => void = () => 
         const wrong = r.error !== undefined ? `no answer. ${why(r)}` : filmProblem(film, sites);
         if (wrong) problems.push(`${at}: ${wrong}.`);
         else if (film && ("radio" in film || "podcast" in film)) {
-          try { url = await soundAt(film); const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); } catch (e) { problems.push(`${at}: ${(e as Error).message}.`); }
+          // A station that's away is the station's, not the app's: thousands more are there.
+          const say = "radio" in film ? notes : problems;
+          try { url = await soundAt(film); const w = await reach(url, "play"); if (w) say.push(`${at}: ${w}.`); } catch (e) { say.push(`${at}: ${(e as Error).message}.`); }
         } else if (film && "peertube" in film) { const w = await peertubeProblem(String(film.peertube)); if (w) problems.push(`${at}: ${w}.`); }
         else if (url) { const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); }
         seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : film?.peertube ? "PeerTube " + film.peertube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
