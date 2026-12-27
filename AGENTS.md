@@ -121,7 +121,29 @@ export type Block =
   | { picture: string; caption?: string }
   | { quote: string; by?: string }
   | { list: string[] }
-  | { link: string; id: string };
+  | { link: string; id: string }
+  /** A chart ("reely": 11): lines or bars over 2 to 60 labels, up to four
+   * series of numbers (null for a gap). */
+  | { chart: Chart }
+  /** A map ("reely": 11): around lat and lon, zoom 2 (the world) to 17 (a
+   * street), with up to 50 pins. reely draws it from OpenStreetMap. */
+  | { map: Map };
+export type Chart = {
+  kind: "line" | "bar";
+  title?: string;
+  /** After the highest value on the side: "°C", "mm". */
+  unit?: string;
+  labels: string[];
+  series: { name?: string; values: (number | null)[] }[];
+  caption?: string;
+};
+export type Map = {
+  lat?: number;
+  lon?: number;
+  zoom?: number;
+  pins?: { lat: number; lon: number; label?: string }[];
+  caption?: string;
+};
 export type App = {
   /** The first page. When it takes a while, give what you have so far with
    * async *home() { yield some; … yield all; }: each time the whole page as it
@@ -416,6 +438,35 @@ the next page, and the cards in `rows` come at the end. A paragraph may be 5000
 characters, a page 300 blocks and 120000 characters together. Plain text only:
 no HTML, no markdown. Give the words and pictures you may show, and say where
 they're from in `from`. `apps/wiki-reader` is an example.
+
+## Charts and maps
+
+With `"reely": 11`, a page to read can show a chart or a map between its
+other blocks. reely draws them itself, so they look the same in every app.
+
+```ts
+read: [
+  { chart: { kind: "bar", title: "Rain this week", unit: "mm",
+             labels: ["Mon", "Tue", "Wed"],
+             series: [{ name: "Rain", values: [3, null, 7.5] }] } },
+  { map: { lat: 52.37, lon: 4.9, zoom: 12,
+           pins: [{ lat: 52.37, lon: 4.9, label: "Amsterdam" }],
+           caption: "Where it was" } },
+],
+```
+
+A chart is `"line"` or `"bar"`, over 2 to 60 `labels`, with 1 to 4 `series`
+that each have one value for every label; `null` leaves a gap. With more than
+one series, each needs a `name`, which reely shows in a small legend. The
+scale goes from the lowest value to the highest in round steps, and bars
+always start at 0.
+
+A map is around `lat` and `lon`, or around its first pin when you leave
+those out. `zoom` goes from 2, the whole world, to 17, a street; 10 shows a
+city. Up to 50 pins, each with an optional short `label`. The map's pictures
+come from OpenStreetMap, which reely asks itself, and it names OpenStreetMap
+on the map as they ask: your app doesn't need it in its `sites`.
+`apps/earthquakes` has both.
 
 ## Something to listen to
 

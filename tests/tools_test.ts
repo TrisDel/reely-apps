@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, filmProblem, lint, lookAtCard, lookAtNotes, lookAtScene, settingsProblems, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
+import { chartProblems, mapProblems, addressProblem, filmProblem, lint, lookAtCard, lookAtNotes, lookAtScene, settingsProblems, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 11 }, "is a number from 1 to 10"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 12 }, "is a number from 1 to 11"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -372,4 +372,18 @@ Deno.test("AGENTS.md has the types and examples as they are now", async () => {
 });
 Deno.test("everything in here is fine", async () => {
   for (const kind of ["apps", "examples"]) for await (const d of Deno.readDir(`${root}/${kind}`)) equal([d.name, [...(await lint(`${root}/${kind}/${d.name}`)).problems, ...await types(`${root}/${kind}/${d.name}`)]], [d.name, []]);
+});
+
+Deno.test("charts and maps on a page (reely 11)", () => {
+  equal(lookAtReading([
+    { chart: { kind: "bar", title: "Rain", unit: "mm", labels: ["Mon", "Tue"], series: [{ name: "Rain", values: [3, null] }] } },
+    { map: { lat: 52.37, lon: 4.9, zoom: 12, pins: [{ lat: 52.37, lon: 4.9, label: "Amsterdam" }] } },
+    { map: { pins: [{ lat: 48.2, lon: 16.37 }] } },
+  ], "open", []), []);
+  has(chartProblems({ kind: "pie", labels: ["a"], series: [] }, "c"), '"line" or "bar"');
+  has(chartProblems({ kind: "line", labels: ["a", "b"], series: [{ values: [1] }] }, "c"), "1 values for 2 labels");
+  has(chartProblems({ kind: "line", labels: ["a", "b"], series: [{ values: [1, "2"] }] }, "c"), "numbers, or null");
+  has(mapProblems({ lat: 99, lon: 0 }, "m"), "-85 to 85");
+  has(mapProblems({ zoom: 3 }, "m"), "at least one pin");
+  has(mapProblems({ lat: 1, lon: 1, zoom: 20 }, "m"), "2 (the world) to 17");
 });

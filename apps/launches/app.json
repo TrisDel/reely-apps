@@ -1,10 +1,10 @@
 {
   "id": "launches",
   "name": "Launches",
-  "version": "1.0.0",
-  "reely": 10,
+  "version": "1.1.0",
+  "reely": 11,
   "about": "Rockets going up",
-  "more": "The next rocket launches all over the world: when, where and what they carry, from The Space Devs. Allow its messages under Settings, and it tells you a few minutes before one lifts off.",
+  "more": "The next rocket launches all over the world: when, where (on a map) and what they carry, from The Space Devs. Allow its messages under Settings, and it tells you a few minutes before one lifts off.",
   "by": "reely",
   "licence": "MIT",
   "sites": ["ll.thespacedevs.com", "digitaloceanspaces.com"],

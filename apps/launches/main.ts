@@ -11,7 +11,7 @@ type Launch = {
   launch_service_provider?: { name?: string };
   rocket?: { configuration?: { full_name?: string; name?: string } };
   mission?: { name?: string; description?: string; type?: string; orbit?: { name?: string } } | null;
-  pad?: { name?: string; location?: { name?: string } };
+  pad?: { name?: string; latitude?: number | string | null; longitude?: number | string | null; location?: { name?: string } };
   window_start?: string; window_end?: string;
 };
 
@@ -61,6 +61,11 @@ async function open(id: string): Promise<Page> {
   const read: Block[] = [];
   read.push({ heading: "When" }, { text: `${when(l.net)}, ${soon(l.net)}. ${l.status?.name ? `The status is “${l.status.name}”.` : ""}`.trim() });
   if (l.pad?.name || l.pad?.location?.name) read.push({ heading: "Where" }, { text: [l.pad?.name, l.pad?.location?.name].filter((x) => x).join(", ") + "." });
+  // The pad on a map: the launch site and what's around it.
+  const lat = Number(l.pad?.latitude), lon = Number(l.pad?.longitude);
+  if (Number.isFinite(lat) && Number.isFinite(lon) && (lat !== 0 || lon !== 0)) {
+    read.push({ map: { lat, lon, zoom: 11, pins: [{ lat, lon, label: l.pad?.name ?? "The pad" }] } });
+  }
   if (l.mission?.description) read.push({ heading: "The mission" }, { text: l.mission.description });
   const facts = [l.mission?.type, l.mission?.orbit?.name].filter((x): x is string => !!x);
   if (facts.length) read.push({ list: facts });
