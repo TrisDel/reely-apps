@@ -562,6 +562,12 @@ and `peertube.newest`. `play: (id) => ({ peertube: id })` plays one.
 9. **Only show what may be shown**: free films, open archives, a maker's own
    videos. No pirated films, nothing for adults only, and no logo or name
    that isn't yours to use.
+10. **Quality comes first.** The store takes only apps that are genuinely
+    useful or fun on a TV and work well; the others are turned down. Make it
+    easy with a remote, leave no empty cards or rows, write whole and natural
+    sentences, say in plain words when something is down, and cope with odd
+    answers from a site. Try every page with `deno task try` before you send
+    it in, and look at it as somebody on the sofa would.
 
 ## The locks
 
