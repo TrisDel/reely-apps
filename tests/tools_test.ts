@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, filmProblem, lint, lookAtCard, lookAtScene, settingsProblems, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
+import { addressProblem, filmProblem, lint, lookAtCard, lookAtNotes, lookAtScene, settingsProblems, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 10 }, "is a number from 1 to 9"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 11 }, "is a number from 1 to 10"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -278,6 +278,21 @@ app({ home: () => [{ title: "Play", items: [screen({ id: "one", title: "One" })]
   has((await lint(await store({ reely: 8 }, code) + "/apps/harbour")).problems, '"reely": 9');
   const bad = lookAtScene({ shapes: [{ kind: "star" }, { kind: "box", x: "1", y: 0, w: 1, h: 1 }, { kind: "box", x: 0, y: 0, w: 1, h: 1, color: "red" }, { kind: "text", x: 0, y: 0 }], after: 5 }, "screen", []);
   for (const words of ["box, circle", '"x" is a number', '"color" is a colour', '"text" is missing', '"after"']) has(bad, words);
+});
+
+Deno.test("short messages over what plays", async () => {
+  const code = `import { app, video } from "reely";
+app({ home: () => [{ title: "A", items: [video({ id: "1", title: "A" })] }], play: () => ({ url: "https://a.example/1.mp4" }),
+  watch: () => [{ id: "go-1", text: "Falcon 9 lifts off in 10 minutes", sub: "Starlink", art: "https://a.example/1.jpg" }] });`;
+  const folder = await store({ reely: 10, watch: 15 }, code) + "/apps/harbour";
+  equal((await lint(folder)).problems, []);
+  const app = await Running.start(folder, ["a.example"]);
+  try { equal(lookAtNotes((await app.ask("watch")).answer, "watch", ["a.example"]), []); } finally { await app.stop(); }
+  has((await lint(await store({ reely: 9, watch: 15 }, code) + "/apps/harbour")).problems, '"reely": 10');
+  has((await lint(await store({ reely: 10, watch: 1 }, code) + "/apps/harbour")).problems, "5 to 1440");
+  const bad = lookAtNotes([{ text: "x" }, { id: "a", text: "x".repeat(141) }, { id: "b", text: "y", art: "https://b.example/1.jpg" }, 5], "watch", ["a.example"]);
+  for (const words of ['"id"', "140 fit", '"art"', "isn't { id, text }"]) has(bad, words);
+  has(lookAtNotes({}, "watch", []), "[ ] when there's nothing new");
 });
 
 Deno.test("what an app remembers", async () => {
