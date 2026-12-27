@@ -3,8 +3,9 @@
 
 export type About = {
   id: string; name: string; version: string; reely: number; about: string; more?: string;
-  by: string; licence: string; sites: string[]; follow?: boolean;
+  by: string; licence: string; sites: string[]; follow?: boolean; settings?: Setting[];
 };
+export type Setting = { id: string; label: string; kind: "choice" | "switch"; choices?: { value: string; label: string }[]; default: string | boolean };
 export type Found = { problems: string[]; notes: string[]; about?: About };
 
 export const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
@@ -12,7 +13,33 @@ export const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const LICENCES = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only",
   "GPL-3.0-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "EUPL-1.2", "Unlicense", "0BSD", "CC0-1.0"];
 const FILES = ["app.json", "main.ts", "icon.png", "README.md"];
-const KEYS = ["id", "name", "version", "reely", "about", "more", "by", "licence", "sites", "follow"];
+const KEYS = ["id", "name", "version", "reely", "about", "more", "by", "licence", "sites", "follow", "settings"];
+
+/** What's wrong with "settings" in app.json, as reely reads it (OutsideApp::load). */
+export function settingsProblems(v: unknown): string[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v) || v.length > 10) return ['app.json: "settings" is a list of up to 10: [{ id, label, kind, choices, default }].'];
+  const p: string[] = [], ids = new Set();
+  v.forEach((s, i) => {
+    const at = `app.json, setting ${i + 1}`;
+    if (typeof s !== "object" || !s || Array.isArray(s)) { p.push(`${at} isn't { id, label, kind, … }.`); return; }
+    const o = s as Record<string, unknown>;
+    unknown(o, ["id", "label", "kind", "choices", "default"], at, p);
+    if (typeof o.id !== "string" || !/^[a-z][a-z0-9_-]{0,39}$/.test(o.id)) p.push(`${at}: "id" is small letters, digits, _ and -, up to 40.`);
+    else if (ids.has(o.id)) p.push(`${at}: the id "${o.id}" is there twice.`);
+    ids.add(o.id);
+    if (typeof o.label !== "string" || !o.label.trim() || o.label.length > 60) p.push(`${at}: "label" is what people read, up to 60 characters.`);
+    if (o.kind === "switch") {
+      if (typeof o.default !== "boolean") p.push(`${at}: a switch's "default" is true or false.`);
+    } else if (o.kind === "choice") {
+      const c = o.choices;
+      if (!Array.isArray(c) || c.length < 2 || c.length > 40 || !c.every((x) => typeof x?.value === "string" && x.value.length <= 100 && typeof x?.label === "string" && x.label.trim() && x.label.length <= 60)) {
+        p.push(`${at}: "choices" is a list of 2 to 40: [{ value, label }].`);
+      } else if (!c.some((x) => x.value === o.default)) p.push(`${at}: "default" has to be the value of one of its choices.`);
+    } else p.push(`${at}: "kind" is "choice" or "switch".`);
+  });
+  return p;
+}
 const CARD = ["kind", "id", "title", "sub", "art", "seconds", "web", "at", "live", "by"], ROW = ["title", "items"], PAGE = ["title", "facts", "text", "art", "from", "rows", "read"];
 /** What each "reely" in app.json is for; the last is the newest kit. */
 export const KITS: Record<number, string> = {
@@ -23,6 +50,7 @@ export const KITS: Record<number, string> = {
   5: "when people can follow channels in it, or it remembers something, searches YouTube or shows PeerTube (reely 0.43)",
   6: "for pages to read: article cards and read in a page (reely 0.47)",
   7: "for something to listen to: sound and album cards, radio and podcasts (reely 0.48)",
+  8: "when it has settings in app.json (reely 0.49)",
 };
 export const KIT = Math.max(...Object.keys(KITS).map(Number));
 
@@ -89,6 +117,8 @@ export async function lint(folder: string): Promise<Found> {
     return { problems, notes };
   }
   unknown(a, KEYS, "app.json", problems);
+  problems.push(...settingsProblems(a.settings));
+  if (a.settings !== undefined && Number(a.reely) < 8) problems.push('app.json has "settings": that takes "reely": 8.');
   const words = (key: string, longest: number, why = "") => {
     const v = a[key];
     if (typeof v !== "string" || !v.trim()) problems.push(`app.json: "${key}" is missing.`);
@@ -122,6 +152,8 @@ export async function lint(folder: string): Promise<Found> {
   if (/\b(sound|album)\s*\(|\b(radio|podcasts)\s*\.\s*(search|top|tag|podcast)\b|\b(radio|podcast)\s*:/.test(code) && Number(a.reely) < 7) problems.push('main.ts has something to listen to (sound, album, radio, podcasts): that takes "reely": 7 in app.json.');
   if (/\bradio\s*\.\s*(search|top|tag)\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("radio-browser.info")) problems.push('main.ts uses radio: add "radio-browser.info" to "sites" in app.json.');
   if (/\bpodcasts\s*\.\s*(search|podcast)\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("itunes.apple.com")) problems.push('main.ts uses podcasts: add "itunes.apple.com" to "sites" in app.json.');
+  if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && Number(a.reely) < 8) problems.push('main.ts asks for its settings: that takes "reely": 8 in app.json.');
+  if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && a.settings === undefined) notes.push('main.ts asks for its settings, but app.json has no "settings": it gets { }.');
   if (/\barticle\s*\(|\bread\s*:/.test(code) && Number(a.reely) < 6) problems.push('main.ts shows pages to read (article, read): that takes "reely": 6 in app.json.');
   if (/\byoutube\s*\.\s*search\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
   if (/\bpeertube\s*(\.\s*(search|channel|newest)\b|:)/.test(code) && Array.isArray(a.sites) && !a.sites.includes("sepiasearch.org")) problems.push('main.ts uses PeerTube: add "sepiasearch.org" to "sites" in app.json.');
@@ -332,6 +364,8 @@ export async function peertubeProblem(id: string): Promise<string> {
 }
 
 export class Running {
+  /** What the app gets from settings(): its defaults, or what a test puts here. */
+  settings: Record<string, unknown> = {};
   #memory = new Map<string, unknown>();       // a box keeps it; here it lasts as long as the run
   #sites: string[] = [];
   #helping = 0;
@@ -406,11 +440,15 @@ export class Running {
     }).spawn();
     const running = new Running(child, dir);
     running.#sites = sites;
+    // What people chose: here, what the app chose for them at first.
+    const about = JSON.parse(await Deno.readTextFile(folder + "/app.json").catch(() => "{}"));
+    for (const s of Array.isArray(about.settings) ? about.settings : []) running.settings[s.id] = s.default;
     return running;
   }
 
   async #wish(o: { what?: string; of?: string; count?: number; value?: unknown }): Promise<unknown> {
     const has = (site: string) => { if (!this.#sites.includes(site)) throw new Error(`"${site}" isn't in "sites"`); };
+    if (o.what === "settings") return { ...this.settings };
     if (o.what === "recall") return this.#memory.get(String(o.of)) ?? null;
     if (o.what === "remember") {
       const all = new Map(this.#memory);

@@ -43,13 +43,14 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube; `6` (reely 0.47) when it has pages to read; `7` (reely 0.48) when it has something to listen to |
+| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube; `6` (reely 0.47) when it has pages to read; `7` (reely 0.48) when it has something to listen to; `8` (reely 0.49) when it has `settings` |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
 | `licence` | any open-source licence, by its short name: `"MIT"`, `"GPL-3.0-or-later"` |
 | `sites` | the websites it reaches: `["archive.org"]`. Names only. A part of one (`cdn.archive.org`) needs its own line to be fetched from; pictures and films may come from any part of a site you name |
 | `follow` | `true` when people can follow channels in it; otherwise leave it out |
+| `settings` | what people can choose for it, up to 10 (see Settings); otherwise leave it out |
 
 ## What an app answers
 
@@ -204,6 +205,12 @@ export const podcasts = {
   podcast: (id: string) => ask("podcast", id) as Promise<Podcast>,
 };
 
+/** What people chose in your app's settings ("reely": 8), by the ids in
+ * "settings" in app.json: { country: "NL", clock: true }. A setting that was
+ * never touched has its default. When somebody changes one, reely asks home()
+ * again. */
+export const settings = <T extends Record<string, string | boolean> = Record<string, string | boolean>>() => ask("settings", "") as Promise<T>;
+
 /** What your app remembers on this box: a text, a number, a list, anything that
  * JSON can hold, up to 64 kB for all of it ("reely": 5). It's gone when somebody
  * removes the app completely. Which channels people follow, Watch later and
@@ -247,6 +254,25 @@ for their new videos. The app does two things:
   be what somebody typed to follow one, so be kind to names and addresses.
 
 `home` may be empty then. `apps/youtube` is a good example, and it's short.
+
+## Settings
+
+What people may want to choose, such as their country, goes in `app.json`
+(`"reely": 8`). reely shows Settings on the app's first page, and keeps what
+was chosen:
+
+```json
+"settings": [
+  { "id": "country", "label": "Stations from", "kind": "choice", "default": "",
+    "choices": [{ "value": "", "label": "Everywhere" }, { "value": "NL", "label": "The Netherlands" }] },
+  { "id": "kinds", "label": "Rows by kind of music", "kind": "switch", "default": true }
+]
+```
+
+A `choice` has 2 to 40 choices, and its `default` is the value of one of them;
+a `switch` is `true` or `false`. In `main.ts`, `await settings()` gives what
+was chosen: `{ country: "NL", kinds: true }`. When somebody changes a setting,
+reely asks `home` again. `apps/radio` is an example.
 
 ## Remembering something
 
