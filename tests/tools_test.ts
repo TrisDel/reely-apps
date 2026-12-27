@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, filmProblem, lint, lookAtCard, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
+import { addressProblem, filmProblem, lint, lookAtCard, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 7 }, "is a number from 1 to 6"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 8 }, "is a number from 1 to 7"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -196,6 +196,38 @@ Deno.test("PeerTube: reely asks the sites", async () => {
     const play = (await app.ask("play", found[0].id)).answer;
     equal([filmProblem(play, ["sepiasearch.org"]), filmProblem(play, ["a.example"]).includes("sepiasearch.org")], ["", true]);
   } finally { await app.stop(); lines.releaseLock(); await p.stdout.cancel().catch(() => {}); p.kill(); await p.status; Deno.env.delete("REEL_PEERTUBE"); }
+});
+
+Deno.test("radio and podcasts: reely asks the directories", async () => {
+  const p = new Deno.Command("python3", { args: [root + "/tests/fake_listening.py"], stdout: "piped" }).spawn(), lines = p.stdout.pipeThrough(new TextDecoderStream()).getReader();
+  const at = "http://127.0.0.1:" + /PORT (\d+)/.exec((await lines.read()).value!)![1];
+  Deno.env.set("REEL_RADIO", at);
+  Deno.env.set("REEL_APPLE", at);
+  type C = { kind: string; id: string; title: string; sub?: string; art?: string; seconds?: number; at?: number }[];
+  const radioApp = await Running.start(root + "/apps/radio", ["radio-browser.info"]);
+  try {
+    const found = (await radioApp.ask("search", "night")).answer as C;
+    equal(found.map((c) => [c.kind, c.title, c.sub]), [["sound", "Night Jazz", "Netherlands · jazz, smooth"]]);
+    equal(addressProblem(found[0].art, ["radio-browser.info"]), "");
+    const top = ((await radioApp.ask("home")).answer as { title: string; items: C }[]);
+    equal(top[0].items.map((c) => c.title), ["Night Jazz", "Classic Hour", "News Now"]);             // not the one at home
+    equal(top[0].items[2].art, undefined);
+    const play = (await radioApp.ask("play", found[0].id)).answer as { radio: string };
+    equal([filmProblem(play, ["radio-browser.info"]), await soundAt(play)], ["", at + "/sound/station1.mp3"]);
+    has([filmProblem({ radio: "x" }, ["radio-browser.info"])], "no station's id");
+  } finally { await radioApp.stop(); }
+  const pods = await Running.start(root + "/apps/podcasts", ["itunes.apple.com", "rss.marketingtools.apple.com", "mzstatic.com"]);
+  try {
+    const found = (await pods.ask("search", "trains")).answer as C;
+    equal(found.map((c) => [c.kind, c.id, c.title]), [["album", "1001", "Slow Trains"]]);
+    const page = (await pods.ask("open", "1001")).answer as { title: string; facts: string[]; text: string; rows: { items: C }[] };
+    equal([page.title, page.facts, page.text], ["Slow Trains", ["Rail Notes", "3 episodes"], "Trains that take their time.\nEvery week."]);
+    equal(page.rows[0].items.map((c) => [c.title, c.seconds, c.sub]), [["The night train to Vienna", 3723, "18 December 2026"], ["Bread & coffee on board", 2723, "11 December 2026"], ["The first one", 2400, "4 December 2026"]]);
+    equal(lookAtPage(page, "open", ["itunes.apple.com"]), []);
+    const play = (await pods.ask("play", page.rows[0].items[1].id)).answer as { podcast: string };
+    equal([filmProblem(play, ["itunes.apple.com"]), await soundAt(play)], ["", at + "/sound/ep2.mp3"]);
+  } finally { await pods.stop(); lines.releaseLock(); await p.stdout.cancel().catch(() => {}); p.kill(); await p.status; Deno.env.delete("REEL_RADIO"); Deno.env.delete("REEL_APPLE"); }
+  has((await lint(await store({ reely: 6 }, `import { app, radio } from "reely"; app({ home: async () => [{ title: "A", items: await radio.top() }] });`) + "/apps/harbour")).problems, '"reely": 7');
 });
 
 Deno.test("what an app remembers", async () => {

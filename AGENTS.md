@@ -43,7 +43,7 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube; `6` (reely 0.47) when it has pages to read |
+| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube; `6` (reely 0.47) when it has pages to read; `7` (reely 0.48) when it has something to listen to |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
@@ -70,8 +70,11 @@ All the types:
 ```ts
 /** Something to show: a film, a video. */
 export type Card = {
-  /** "article": something to read, which opens a page to read ("reely": 6). */
-  kind: "video" | "poster" | "article";
+  /** "article": something to read, which opens a page to read ("reely": 6).
+   * "sound": something to listen to, which plays at once in reely's music
+   * player, and "album": a square card that opens a page, for a podcast or a
+   * list of stations ("reely": 7). */
+  kind: "video" | "poster" | "article" | "sound" | "album";
   /** Yours: it comes back in open() and play(). */
   id: string;
   title: string;
@@ -130,8 +133,11 @@ export type App = {
   channel?: (id: string, count: number) => Card[] | Promise<Card[]>;
 };
 /** What to play: the film itself (https, from one of your sites), or a video on
- * YouTube or PeerTube by its id. With from and to (seconds) only that part. */
-export type Film = ({ url: string } | { youtube: string } | { peertube: string }) & { from?: number; to?: number };
+ * YouTube or PeerTube by its id. With from and to (seconds) only that part.
+ * For a sound card: the sound itself ({ url }, from one of your sites), a
+ * radio station ({ radio: id }) or a podcast's episode ({ podcast: id }), with
+ * the ids that radio and podcasts gave you ("reely": 7). */
+export type Film = ({ url: string } | { youtube: string } | { peertube: string } | { radio: string } | { podcast: string }) & { from?: number; to?: number };
 
 type WithoutKind = Omit<Card, "kind">;
 /** A wide picture, 16:9. */
@@ -140,6 +146,11 @@ export const video = (card: WithoutKind): Card => ({ kind: "video", ...card });
 export const poster = (card: WithoutKind): Card => ({ kind: "poster", ...card });
 /** Something to read: a wide picture, and OK opens its page ("reely": 6). */
 export const article = (card: WithoutKind): Card => ({ kind: "article", ...card });
+
+/** Something to listen to: a square picture, and OK plays it ("reely": 7). */
+export const sound = (card: WithoutKind): Card => ({ kind: "sound", ...card });
+/** A square picture that opens its page: a podcast, a list of stations ("reely": 7). */
+export const album = (card: WithoutKind): Card => ({ kind: "album", ...card });
 
 /** Something the person may read: throw new Say("This film isn't there any more"). */
 export class Say extends Error {}
@@ -168,6 +179,29 @@ export const peertube = {
   channel: (id: string, count = 30) => ask("peertube-channel", id, { count }) as Promise<Card[]>,
   /** The newest of one site: "framatube.org". */
   newest: (site: string, count = 30) => ask("peertube-newest", site, { count }) as Promise<Card[]>,
+};
+
+/** Radio stations from Radio Browser (radio-browser.info), a list that
+ * volunteers keep of tens of thousands of stations. reely asks it, because the
+ * stations are on more sites than an app can name. For apps with
+ * "radio-browser.info" in sites, and "reely": 7. The answers are sound cards;
+ * play one with { radio: card.id }. */
+export const radio = {
+  /** Stations by their name: "jazz", "NPO Radio 1". */
+  search: (text: string, count = 30) => ask("radio-search", text, { count }) as Promise<Card[]>,
+  /** Stations that call themselves this: "jazz", "classical", "news". */
+  tag: (tag: string, count = 30) => ask("radio-tag", tag, { count }) as Promise<Card[]>,
+  /** What most people listen to, in a country ("NL") or everywhere (""). */
+  top: (country = "", count = 30) => ask("radio-top", country, { count }) as Promise<Card[]>,
+};
+export type Podcast = { id: string; title: string; sub?: string; text?: string; art?: string; episodes: Card[] };
+/** Podcasts: Apple's podcast search finds them, and reely reads their feeds.
+ * For apps with "itunes.apple.com" in sites, and "reely": 7. search gives
+ * album cards; podcast(id) the podcast with its episodes, the newest first, as
+ * sound cards; play one with { podcast: card.id }. */
+export const podcasts = {
+  search: (text: string, count = 24) => ask("podcast-search", text, { count }) as Promise<Card[]>,
+  podcast: (id: string) => ask("podcast", id) as Promise<Podcast>,
 };
 
 /** What your app remembers on this box: a text, a number, a list, anything that
@@ -252,6 +286,43 @@ the next page, and the cards in `rows` come at the end. A paragraph may be 5000
 characters, a page 300 blocks and 120000 characters together. Plain text only:
 no HTML, no markdown. Give the words and pictures you may show, and say where
 they're from in `from`. `apps/wiki-reader` is an example.
+
+## Something to listen to
+
+With `"reely": 7` an app can play sound without a picture: radio, podcasts,
+audio books, recordings. Make the card with `sound({ … })`: it has a square
+picture, and OK plays it at once in reely's music player, with its picture,
+its title and `sub` under it. `play(id)` answers as for a film:
+
+- `{ url }`: the sound itself, `https` and from one of your `sites`: an `.mp3`,
+  `.m4a`, `.ogg`, `.opus`, `.flac` or a stream;
+- `{ radio: id }`: a station from `radio`;
+- `{ podcast: id }`: an episode from `podcasts`.
+
+Give `live: true` to a card of a station: reely shows Live and nothing to skip.
+Of the rest, reely remembers how far somebody listened, and goes on there.
+
+`album({ … })` makes a square card that opens a page, such as a podcast with its
+episodes in `rows`. On that page, Play plays the first sound card of the first
+row.
+
+Radio stations and podcasts are on thousands of sites, more than an app can
+name. So reely asks the directories, and plays only what they say:
+
+```ts
+import { album, app, podcasts, radio } from "reely";
+
+radio.search("jazz");        // stations by their name: sound cards
+radio.tag("classical");      // stations that call themselves this
+radio.top("NL");             // what most people listen to in a country, or "" for everywhere
+podcasts.search("history");  // podcasts: album cards
+podcasts.podcast(id);        // { title, sub, text, art, episodes }, the newest first
+```
+
+`radio` needs `"radio-browser.info"` in `sites`, from [Radio Browser](https://www.radio-browser.info),
+a list that volunteers keep. `podcasts` needs `"itunes.apple.com"`: Apple's
+podcast search says where a podcast's feed is, and reely reads the feed itself.
+Neither needs an account or a key. `apps/radio` and `apps/podcasts` are examples.
 
 ## PeerTube
 

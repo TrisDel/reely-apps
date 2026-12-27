@@ -1,7 +1,7 @@
 // deno task new my-app          a new app to start from
 // deno task check apps/my-app   everything GitHub checks too
 // deno task try apps/my-app     what it shows, printed (also: try … search words, open ID, play ID, channel ID)
-import { addressProblem, canAskYouTube, filmProblem, type Found, isObject, lint, lookAtCard, lookAtPage, lookAtRows, peertubeProblem, root, Running, types } from "./lib.ts";
+import { addressProblem, canAskYouTube, filmProblem, type Found, isObject, lint, soundAt, lookAtCard, lookAtPage, lookAtRows, peertubeProblem, root, Running, types } from "./lib.ts";
 
 type Card = { kind?: string; id: string; title: string; sub?: string; art?: string; by?: { id: string; name: string } };
 type Page = { read?: unknown[] };
@@ -51,17 +51,30 @@ export async function check(folder: string, say: (line: string) => void = () => 
       }
     }
     if (!cards.length) problems.push("home: there's nothing on its first page.");
+    for (const line of app.log.slice(0, 3)) seen.push(`it wrote: ${line.slice(0, 300)}`);
     seen.push(`home: ${rows.length} rows, ${cards.length} cards, in ${home.ms} ms${app.firstMs === undefined ? "" : `, the first after ${app.firstMs} ms`}`);
     if ((app.firstMs ?? home.ms) > 10000) notes.push(`home took ${Math.round((app.firstMs ?? home.ms) / 1000)} seconds: people see "Loading…" that long.`);
     const some = [...new Map([cards[0], cards[Math.floor(cards.length / 2)], cards[cards.length - 1]].filter(Boolean).map((c) => [c.id, c])).values()];
     const art = cards.find((c) => c.art)?.art;
     if (art && !addressProblem(art, sites)) { const w = await reach(art, "picture"); if (w) problems.push(w + "."); }
     // Something to read leads to its page; everything else to something to watch.
-    const toWatch = cards.some((c) => c.kind !== "article");
+    const toWatch = cards.some((c) => c.kind !== "article" && c.kind !== "album");
     if (toWatch && !app.can.includes("play")) problems.push("There's no play: a card has to lead to something to watch.");
+    if (cards.some((c) => c.kind === "album") && !app.can.includes("open")) problems.push("There's no open: an album card has to lead to its page.");
     if (cards.some((c) => c.kind === "article") && !app.can.includes("open")) problems.push("There's no open: a card to read has to lead to its page.");
+    const tryPlay = async (c: Card) => {
+        const r = await app.ask("play", c.id), at = `play "${c.title}"`, film = r.answer as { url?: string; youtube?: string; peertube?: string; radio?: string; podcast?: string; from?: number; to?: number } | undefined;
+        let url = film?.url;
+        const wrong = r.error !== undefined ? `no answer. ${why(r)}` : filmProblem(film, sites);
+        if (wrong) problems.push(`${at}: ${wrong}.`);
+        else if (film && ("radio" in film || "podcast" in film)) {
+          try { url = await soundAt(film); const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); } catch (e) { problems.push(`${at}: ${(e as Error).message}.`); }
+        } else if (film && "peertube" in film) { const w = await peertubeProblem(String(film.peertube)); if (w) problems.push(`${at}: ${w}.`); }
+        else if (url) { const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); }
+        seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : film?.peertube ? "PeerTube " + film.peertube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
+    };
     for (const c of some) {
-      if (app.can.includes("open")) {
+      if (app.can.includes("open") && c.kind !== "sound") {
         const r = await app.ask("open", c.id), at = `open "${c.title}"`;
         if (r.error !== undefined) problems.push(`${at}: no answer. ${why(r)}`);
         else problems.push(...lookAtPage(r.answer, at, sites));
@@ -71,15 +84,11 @@ export async function check(folder: string, say: (line: string) => void = () => 
         if (pictures[0] && !addressProblem(pictures[0].picture, sites)) { const w = await reach(pictures[0].picture, "picture"); if (w) problems.push(`${at}: ${w}.`); }
         const words = Array.isArray(read) ? read.reduce((n: number, b) => n + (isObject(b) ? String(Object.values(b)[0] ?? "").split(/\s+/).length : 0), 0) : 0;
         seen.push(`${at}: ${r.ms} ms` + (Array.isArray(read) ? `, ${read.length} blocks to read, ${words} words, ${pictures.length} pictures` : ""));
+        // An album's page: its first sound plays too.
+        const first = c.kind === "album" ? (r.answer as { rows?: Row[] } | undefined)?.rows?.[0]?.items?.[0] : undefined;
+        if (first && first.kind === "sound" && app.can.includes("play")) await tryPlay(first);
       }
-      if (app.can.includes("play") && c.kind !== "article") {
-        const r = await app.ask("play", c.id), at = `play "${c.title}"`, film = r.answer as { url?: string; youtube?: string; peertube?: string; from?: number; to?: number } | undefined, url = film?.url;
-        const wrong = r.error !== undefined ? `no answer. ${why(r)}` : filmProblem(film, sites);
-        if (wrong) problems.push(`${at}: ${wrong}.`);
-        else if (film && "peertube" in film) { const w = await peertubeProblem(String(film.peertube)); if (w) problems.push(`${at}: ${w}.`); }
-        else if (url) { const w = await reach(url, "play"); if (w) problems.push(`${at}: ${w}.`); }
-        seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : film?.peertube ? "PeerTube " + film.peertube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
-      }
+      if (app.can.includes("play") && c.kind !== "article" && c.kind !== "album") await tryPlay(c);
     }
     const by = cards.find((c) => c.by)?.by;
     if (about.follow && !by) problems.push('No card says which channel it\'s from ("by"), so nobody can follow one.');
