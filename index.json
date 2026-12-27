@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798363343,
+ "serial": 1798364417,
  "apps": [
   {
    "id": "clocks",
@@ -763,10 +763,10 @@
   {
    "id": "radio",
    "name": "Radio",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "reely": 8,
    "about": "Stations from all over",
-   "more": "Tens of thousands of radio stations from all over the world, from the list that the volunteers of Radio Browser keep. Search for a station, or listen to what's popular.",
+   "more": "Tens of thousands of radio stations from all over the world, from the list that the volunteers of Radio Browser keep. Search for a station or a kind of music, or listen to what's popular.",
    "by": "reely",
    "licence": "MIT",
    "sites": [
@@ -896,10 +896,10 @@
      "default": true
     }
    ],
-   "path": "apps/radio/1.1.0",
+   "path": "apps/radio/1.2.0",
    "files": {
-    "app.json": "2a60e32553a8c42615699b5080c3bf85678d91f9cfa230f07e00a7d367360f3d",
-    "main.ts": "4c69ebea138d04d2f200f1596367464441d3fcd7b3129202b1b220ea45cd0553",
+    "app.json": "35e0c615f497f44751f2680359264ba38a927e727f608e67009e4a45dc8b1a39",
+    "main.ts": "4b158fdb9c85b522b32e0d084b23f5de2ee345c6799134806c03db2809831465",
     "icon.png": "36111ee3269988df2d1b4f93f3bb880fc8c399b63b1e4559265228cc313f6242"
    }
   },
