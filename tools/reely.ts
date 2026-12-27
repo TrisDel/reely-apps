@@ -51,6 +51,7 @@ export async function check(folder: string, say: (line: string) => void = () => 
       }
     }
     if (!cards.length) problems.push("home: there's nothing on its first page.");
+    for (const line of app.log.slice(0, 3)) seen.push(`it wrote: ${line.slice(0, 300)}`);
     seen.push(`home: ${rows.length} rows, ${cards.length} cards, in ${home.ms} ms${app.firstMs === undefined ? "" : `, the first after ${app.firstMs} ms`}`);
     if ((app.firstMs ?? home.ms) > 10000) notes.push(`home took ${Math.round((app.firstMs ?? home.ms) / 1000)} seconds: people see "Loading…" that long.`);
     const some = [...new Map([cards[0], cards[Math.floor(cards.length / 2)], cards[cards.length - 1]].filter(Boolean).map((c) => [c.id, c])).values()];

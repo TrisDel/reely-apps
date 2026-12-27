@@ -16,10 +16,19 @@ async function chart(country: string): Promise<Card[]> {
   );
 }
 
+// When the charts don't answer: a few subjects, found with the search.
+const SUBJECTS: [string, string][] = [["News", "daily news"], ["History", "history"], ["Science", "science"], ["Stories", "storytelling"], ["Comedy", "comedy"]];
+
 async function home(): Promise<Row[]> {
-  const rows = (await Promise.all(COUNTRIES.map(async ([title, c]) => ({ title, items: await chart(c).catch(() => []) }))))
+  const problems: string[] = [];
+  let rows = (await Promise.all(COUNTRIES.map(async ([title, c]) => ({ title, items: await chart(c).catch((e) => { problems.push(String(e)); return []; }) }))))
     .filter((r) => r.items.length);
-  if (!rows.length) throw new Say("The charts didn't answer. Search for a podcast, or try again in a moment.");
+  if (!rows.length) {
+    console.log("The charts didn't answer:", problems.join("; "));
+    rows = (await Promise.all(SUBJECTS.map(async ([title, words]) => ({ title, items: await podcasts.search(words, 20).catch(() => []) }))))
+      .filter((r) => r.items.length);
+  }
+  if (!rows.length) throw new Say("Apple's podcast search didn't answer. Try again in a moment.");
   return rows;
 }
 
