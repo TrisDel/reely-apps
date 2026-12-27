@@ -1,7 +1,561 @@
 {
  "format": 1,
- "serial": 1798359471,
+ "serial": 1798361235,
  "apps": [
+  {
+   "id": "clocks",
+   "name": "Clocks",
+   "version": "1.0.0",
+   "reely": 9,
+   "about": "Time around the world",
+   "more": "Four big clocks with the time in cities around the world, and the day it is there. Choose the cities under Settings.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [],
+   "settings": [
+    {
+     "id": "clock1",
+     "label": "First clock",
+     "kind": "choice",
+     "default": "Europe/Amsterdam",
+     "choices": [
+      {
+       "value": "Europe/Amsterdam",
+       "label": "Amsterdam"
+      },
+      {
+       "value": "Europe/London",
+       "label": "London"
+      },
+      {
+       "value": "Europe/Lisbon",
+       "label": "Lisbon"
+      },
+      {
+       "value": "Europe/Paris",
+       "label": "Paris"
+      },
+      {
+       "value": "Europe/Berlin",
+       "label": "Berlin"
+      },
+      {
+       "value": "Europe/Rome",
+       "label": "Rome"
+      },
+      {
+       "value": "Europe/Madrid",
+       "label": "Madrid"
+      },
+      {
+       "value": "Europe/Athens",
+       "label": "Athens"
+      },
+      {
+       "value": "Europe/Istanbul",
+       "label": "Istanbul"
+      },
+      {
+       "value": "Europe/Moscow",
+       "label": "Moscow"
+      },
+      {
+       "value": "Africa/Cairo",
+       "label": "Cairo"
+      },
+      {
+       "value": "Africa/Johannesburg",
+       "label": "Johannesburg"
+      },
+      {
+       "value": "Asia/Dubai",
+       "label": "Dubai"
+      },
+      {
+       "value": "Asia/Kolkata",
+       "label": "Delhi"
+      },
+      {
+       "value": "Asia/Bangkok",
+       "label": "Bangkok"
+      },
+      {
+       "value": "Asia/Singapore",
+       "label": "Singapore"
+      },
+      {
+       "value": "Asia/Shanghai",
+       "label": "Shanghai"
+      },
+      {
+       "value": "Asia/Tokyo",
+       "label": "Tokyo"
+      },
+      {
+       "value": "Australia/Sydney",
+       "label": "Sydney"
+      },
+      {
+       "value": "Pacific/Auckland",
+       "label": "Auckland"
+      },
+      {
+       "value": "America/Sao_Paulo",
+       "label": "São Paulo"
+      },
+      {
+       "value": "America/New_York",
+       "label": "New York"
+      },
+      {
+       "value": "America/Chicago",
+       "label": "Chicago"
+      },
+      {
+       "value": "America/Denver",
+       "label": "Denver"
+      },
+      {
+       "value": "America/Los_Angeles",
+       "label": "Los Angeles"
+      },
+      {
+       "value": "Pacific/Honolulu",
+       "label": "Honolulu"
+      },
+      {
+       "value": "America/Mexico_City",
+       "label": "Mexico City"
+      },
+      {
+       "value": "America/Toronto",
+       "label": "Toronto"
+      },
+      {
+       "value": "America/Curacao",
+       "label": "Curaçao"
+      },
+      {
+       "value": "Asia/Jakarta",
+       "label": "Jakarta"
+      }
+     ]
+    },
+    {
+     "id": "clock2",
+     "label": "Second clock",
+     "kind": "choice",
+     "default": "Europe/London",
+     "choices": [
+      {
+       "value": "Europe/Amsterdam",
+       "label": "Amsterdam"
+      },
+      {
+       "value": "Europe/London",
+       "label": "London"
+      },
+      {
+       "value": "Europe/Lisbon",
+       "label": "Lisbon"
+      },
+      {
+       "value": "Europe/Paris",
+       "label": "Paris"
+      },
+      {
+       "value": "Europe/Berlin",
+       "label": "Berlin"
+      },
+      {
+       "value": "Europe/Rome",
+       "label": "Rome"
+      },
+      {
+       "value": "Europe/Madrid",
+       "label": "Madrid"
+      },
+      {
+       "value": "Europe/Athens",
+       "label": "Athens"
+      },
+      {
+       "value": "Europe/Istanbul",
+       "label": "Istanbul"
+      },
+      {
+       "value": "Europe/Moscow",
+       "label": "Moscow"
+      },
+      {
+       "value": "Africa/Cairo",
+       "label": "Cairo"
+      },
+      {
+       "value": "Africa/Johannesburg",
+       "label": "Johannesburg"
+      },
+      {
+       "value": "Asia/Dubai",
+       "label": "Dubai"
+      },
+      {
+       "value": "Asia/Kolkata",
+       "label": "Delhi"
+      },
+      {
+       "value": "Asia/Bangkok",
+       "label": "Bangkok"
+      },
+      {
+       "value": "Asia/Singapore",
+       "label": "Singapore"
+      },
+      {
+       "value": "Asia/Shanghai",
+       "label": "Shanghai"
+      },
+      {
+       "value": "Asia/Tokyo",
+       "label": "Tokyo"
+      },
+      {
+       "value": "Australia/Sydney",
+       "label": "Sydney"
+      },
+      {
+       "value": "Pacific/Auckland",
+       "label": "Auckland"
+      },
+      {
+       "value": "America/Sao_Paulo",
+       "label": "São Paulo"
+      },
+      {
+       "value": "America/New_York",
+       "label": "New York"
+      },
+      {
+       "value": "America/Chicago",
+       "label": "Chicago"
+      },
+      {
+       "value": "America/Denver",
+       "label": "Denver"
+      },
+      {
+       "value": "America/Los_Angeles",
+       "label": "Los Angeles"
+      },
+      {
+       "value": "Pacific/Honolulu",
+       "label": "Honolulu"
+      },
+      {
+       "value": "America/Mexico_City",
+       "label": "Mexico City"
+      },
+      {
+       "value": "America/Toronto",
+       "label": "Toronto"
+      },
+      {
+       "value": "America/Curacao",
+       "label": "Curaçao"
+      },
+      {
+       "value": "Asia/Jakarta",
+       "label": "Jakarta"
+      }
+     ]
+    },
+    {
+     "id": "clock3",
+     "label": "Third clock",
+     "kind": "choice",
+     "default": "America/New_York",
+     "choices": [
+      {
+       "value": "Europe/Amsterdam",
+       "label": "Amsterdam"
+      },
+      {
+       "value": "Europe/London",
+       "label": "London"
+      },
+      {
+       "value": "Europe/Lisbon",
+       "label": "Lisbon"
+      },
+      {
+       "value": "Europe/Paris",
+       "label": "Paris"
+      },
+      {
+       "value": "Europe/Berlin",
+       "label": "Berlin"
+      },
+      {
+       "value": "Europe/Rome",
+       "label": "Rome"
+      },
+      {
+       "value": "Europe/Madrid",
+       "label": "Madrid"
+      },
+      {
+       "value": "Europe/Athens",
+       "label": "Athens"
+      },
+      {
+       "value": "Europe/Istanbul",
+       "label": "Istanbul"
+      },
+      {
+       "value": "Europe/Moscow",
+       "label": "Moscow"
+      },
+      {
+       "value": "Africa/Cairo",
+       "label": "Cairo"
+      },
+      {
+       "value": "Africa/Johannesburg",
+       "label": "Johannesburg"
+      },
+      {
+       "value": "Asia/Dubai",
+       "label": "Dubai"
+      },
+      {
+       "value": "Asia/Kolkata",
+       "label": "Delhi"
+      },
+      {
+       "value": "Asia/Bangkok",
+       "label": "Bangkok"
+      },
+      {
+       "value": "Asia/Singapore",
+       "label": "Singapore"
+      },
+      {
+       "value": "Asia/Shanghai",
+       "label": "Shanghai"
+      },
+      {
+       "value": "Asia/Tokyo",
+       "label": "Tokyo"
+      },
+      {
+       "value": "Australia/Sydney",
+       "label": "Sydney"
+      },
+      {
+       "value": "Pacific/Auckland",
+       "label": "Auckland"
+      },
+      {
+       "value": "America/Sao_Paulo",
+       "label": "São Paulo"
+      },
+      {
+       "value": "America/New_York",
+       "label": "New York"
+      },
+      {
+       "value": "America/Chicago",
+       "label": "Chicago"
+      },
+      {
+       "value": "America/Denver",
+       "label": "Denver"
+      },
+      {
+       "value": "America/Los_Angeles",
+       "label": "Los Angeles"
+      },
+      {
+       "value": "Pacific/Honolulu",
+       "label": "Honolulu"
+      },
+      {
+       "value": "America/Mexico_City",
+       "label": "Mexico City"
+      },
+      {
+       "value": "America/Toronto",
+       "label": "Toronto"
+      },
+      {
+       "value": "America/Curacao",
+       "label": "Curaçao"
+      },
+      {
+       "value": "Asia/Jakarta",
+       "label": "Jakarta"
+      }
+     ]
+    },
+    {
+     "id": "clock4",
+     "label": "Fourth clock",
+     "kind": "choice",
+     "default": "Asia/Tokyo",
+     "choices": [
+      {
+       "value": "Europe/Amsterdam",
+       "label": "Amsterdam"
+      },
+      {
+       "value": "Europe/London",
+       "label": "London"
+      },
+      {
+       "value": "Europe/Lisbon",
+       "label": "Lisbon"
+      },
+      {
+       "value": "Europe/Paris",
+       "label": "Paris"
+      },
+      {
+       "value": "Europe/Berlin",
+       "label": "Berlin"
+      },
+      {
+       "value": "Europe/Rome",
+       "label": "Rome"
+      },
+      {
+       "value": "Europe/Madrid",
+       "label": "Madrid"
+      },
+      {
+       "value": "Europe/Athens",
+       "label": "Athens"
+      },
+      {
+       "value": "Europe/Istanbul",
+       "label": "Istanbul"
+      },
+      {
+       "value": "Europe/Moscow",
+       "label": "Moscow"
+      },
+      {
+       "value": "Africa/Cairo",
+       "label": "Cairo"
+      },
+      {
+       "value": "Africa/Johannesburg",
+       "label": "Johannesburg"
+      },
+      {
+       "value": "Asia/Dubai",
+       "label": "Dubai"
+      },
+      {
+       "value": "Asia/Kolkata",
+       "label": "Delhi"
+      },
+      {
+       "value": "Asia/Bangkok",
+       "label": "Bangkok"
+      },
+      {
+       "value": "Asia/Singapore",
+       "label": "Singapore"
+      },
+      {
+       "value": "Asia/Shanghai",
+       "label": "Shanghai"
+      },
+      {
+       "value": "Asia/Tokyo",
+       "label": "Tokyo"
+      },
+      {
+       "value": "Australia/Sydney",
+       "label": "Sydney"
+      },
+      {
+       "value": "Pacific/Auckland",
+       "label": "Auckland"
+      },
+      {
+       "value": "America/Sao_Paulo",
+       "label": "São Paulo"
+      },
+      {
+       "value": "America/New_York",
+       "label": "New York"
+      },
+      {
+       "value": "America/Chicago",
+       "label": "Chicago"
+      },
+      {
+       "value": "America/Denver",
+       "label": "Denver"
+      },
+      {
+       "value": "America/Los_Angeles",
+       "label": "Los Angeles"
+      },
+      {
+       "value": "Pacific/Honolulu",
+       "label": "Honolulu"
+      },
+      {
+       "value": "America/Mexico_City",
+       "label": "Mexico City"
+      },
+      {
+       "value": "America/Toronto",
+       "label": "Toronto"
+      },
+      {
+       "value": "America/Curacao",
+       "label": "Curaçao"
+      },
+      {
+       "value": "Asia/Jakarta",
+       "label": "Jakarta"
+      }
+     ]
+    },
+    {
+     "id": "seconds",
+     "label": "Second hand",
+     "kind": "switch",
+     "default": true
+    }
+   ],
+   "path": "apps/clocks/1.0.0",
+   "files": {
+    "app.json": "72004f4153d17eb8768cf715453737f8bb9b12616f0d58f7c83702a9a3085b7d",
+    "main.ts": "983c030a98640c9de990cc13f6c6558f18db284784f843d29424dc9649f01ce7",
+    "icon.png": "153acf3dfc87a31b689c5bb171f1d31f2a3c6e8128061984c7c703b257e5d85e"
+   }
+  },
+  {
+   "id": "memory",
+   "name": "Memory",
+   "version": "1.0.0",
+   "reely": 9,
+   "about": "Find the pairs",
+   "more": "The card game: turn over two cards at a time and find all the pairs. Play with the remote or a game controller. It remembers your best game.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [],
+   "path": "apps/memory/1.0.0",
+   "files": {
+    "app.json": "b9a23310757b629f75000fe76101e482456f4553429839093dd8697642e9e491",
+    "main.ts": "7f6e5c7bf02b89d2de7d7dfffc9a07f3af891dd291478fe1efbf9b0ef6191f75",
+    "icon.png": "69e5aba5923f1e1c8e9c6b05bd0e24b0fae383c87316f24eedff5cdd837290d8"
+   }
+  },
   {
    "id": "mlb",
    "name": "MLB",
