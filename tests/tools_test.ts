@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, filmProblem, lint, lookAtCard, settingsProblems, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
+import { addressProblem, filmProblem, lint, lookAtCard, lookAtScene, settingsProblems, soundAt, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 9 }, "is a number from 1 to 8"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 10 }, "is a number from 1 to 9"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -253,6 +253,31 @@ app({ home: async () => { const s = await settings<{ clock: boolean }>(); return
   } finally { await app.stop(); }
   has((await lint(await store({ reely: 7 }, code) + "/apps/harbour")).problems, '"reely": 8');
   has((await lint(await store({ reely: 8 }, code) + "/apps/harbour")).notes, 'no "settings"');
+});
+
+Deno.test("a screen of its own, and no network without sites", async () => {
+  const code = `import { app, box, screen, words } from "reely";
+let n = 0;
+const draw = (after?: number) => ({ shapes: [box({ x: 0, y: 0, w: 100, h: 100, color: "#123" }), words({ x: 10, y: 10, text: String(n) })], after });
+app({ home: () => [{ title: "Play", items: [screen({ id: "one", title: "One" })] }],
+  screen: () => { n = 0; return draw(); }, key: (k) => { if (k === "ok") n++; return draw(500); }, tick: () => draw(),
+  open: async () => { await fetch("https://example.org/"); return { title: "out" }; } });`;
+  const folder = await store({ reely: 9, sites: [] }, code) + "/apps/harbour";
+  equal((await lint(folder)).problems, []);
+  const app = await Running.start(folder, []);
+  type S = { shapes: { text?: string }[]; after?: number };
+  try {
+    equal(((await app.ask("screen", "one")).answer as S).shapes[1].text, "0");
+    const after = (await app.ask("key", "ok")).answer as S;
+    equal([after.shapes[1].text, after.after], ["1", 500]);
+    equal(lookAtScene(after, "key", []), []);
+    has([String((await app.ask("open", "x")).error)], "");                                   // it may not reach anything
+    has(app.log, "NotCapable");
+  } finally { await app.stop(); }
+  has((await lint(await store({ reely: 8, sites: [] }, code) + "/apps/harbour")).problems, '"sites"');
+  has((await lint(await store({ reely: 8 }, code) + "/apps/harbour")).problems, '"reely": 9');
+  const bad = lookAtScene({ shapes: [{ kind: "star" }, { kind: "box", x: "1", y: 0, w: 1, h: 1 }, { kind: "box", x: 0, y: 0, w: 1, h: 1, color: "red" }, { kind: "text", x: 0, y: 0 }], after: 5 }, "screen", []);
+  for (const words of ["box, circle", '"x" is a number', '"color" is a colour', '"text" is missing', '"after"']) has(bad, words);
 });
 
 Deno.test("what an app remembers", async () => {
