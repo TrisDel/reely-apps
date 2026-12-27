@@ -345,7 +345,7 @@ export class Running {
 
 // ---- looking at an answer ---------------------------------------------------
 type Any = Record<string, unknown>;
-const isObject = (v: unknown): v is Any => typeof v === "object" && v !== null && !Array.isArray(v);
+export const isObject = (v: unknown): v is Any => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** What play answers: { url } or { youtube }, and maybe a part of it. */
 export function filmProblem(f: unknown, sites: string[]): string {
