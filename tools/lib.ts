@@ -3,7 +3,7 @@
 
 export type About = {
   id: string; name: string; version: string; reely: number; about: string; more?: string;
-  by: string; licence: string; sites: string[]; follow?: boolean; settings?: Setting[];
+  by: string; licence: string; sites: string[]; follow?: boolean; settings?: Setting[]; watch?: number;
 };
 export type Setting = { id: string; label: string; kind: "choice" | "switch"; choices?: { value: string; label: string }[]; default: string | boolean };
 export type Found = { problems: string[]; notes: string[]; about?: About };
@@ -13,7 +13,7 @@ export const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const LICENCES = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "MPL-2.0", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only",
   "GPL-3.0-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later", "EUPL-1.2", "Unlicense", "0BSD", "CC0-1.0"];
 const FILES = ["app.json", "main.ts", "icon.png", "README.md"];
-const KEYS = ["id", "name", "version", "reely", "about", "more", "by", "licence", "sites", "follow", "settings"];
+const KEYS = ["id", "name", "version", "reely", "about", "more", "by", "licence", "sites", "follow", "settings", "watch"];
 
 /** What's wrong with "settings" in app.json, as reely reads it (OutsideApp::load). */
 export function settingsProblems(v: unknown): string[] {
@@ -52,6 +52,7 @@ export const KITS: Record<number, string> = {
   7: "for something to listen to: sound and album cards, radio and podcasts (reely 0.48)",
   8: "when it has settings in app.json (reely 0.49)",
   9: "for a screen of its own: screen cards, screen, key and tick, or no sites at all (reely 0.50)",
+  10: "for short messages over what plays: watch (reely 0.51)",
 };
 export const KIT = Math.max(...Object.keys(KITS).map(Number));
 
@@ -119,6 +120,8 @@ export async function lint(folder: string): Promise<Found> {
   }
   unknown(a, KEYS, "app.json", problems);
   problems.push(...settingsProblems(a.settings));
+  if (a.watch !== undefined && !(Number.isInteger(a.watch) && (a.watch as number) >= 5 && (a.watch as number) <= 1440)) problems.push('app.json: "watch" is how often it looks for news, in minutes: 5 to 1440.');
+  if (a.watch !== undefined && Number(a.reely) < 10) problems.push('app.json has "watch": that takes "reely": 10.');
   if (a.settings !== undefined && Number(a.reely) < 8) problems.push('app.json has "settings": that takes "reely": 8.');
   const words = (key: string, longest: number, why = "") => {
     const v = a[key];
@@ -565,6 +568,22 @@ export function lookAtPage(g: unknown, where: string, sites: string[]): string[]
   if (g.art) { const w = addressProblem(g.art, sites); if (w) p.push(`${where}: "art": ${w}.`); }
   if (g.rows !== undefined) p.push(...lookAtRows(g.rows, where, sites));
   if (g.read !== undefined) p.push(...lookAtReading(g.read, where, sites));
+  return p;
+}
+/** What's wrong with what watch() answers, as reely reads it (OutsideApp::notes). */
+export function lookAtNotes(n: unknown, where: string, sites: string[]): string[] {
+  if (!Array.isArray(n)) return [`${where} has to give a list of messages: [{ id, text }], or [ ] when there's nothing new.`];
+  const p: string[] = [];
+  if (n.length > 5) p.push(`${where} gives ${n.length} messages; reely takes 5, and shows 3 an hour.`);
+  n.forEach((x, i) => {
+    const at = `${where}, message ${i + 1}`;
+    if (!isObject(x)) { p.push(`${at} isn't { id, text }.`); return; }
+    unknown(x, ["id", "text", "sub", "art"], at, p);
+    if (typeof x.id !== "string" || !x.id || x.id.length > 200) p.push(`${at}: "id" is a text of 1 to 200 characters, the same each time for the same news.`);
+    if (typeof x.text !== "string" || !x.text.trim()) p.push(`${at}: "text" is missing.`);
+    else if (x.text.length > 140) p.push(`${at}: "text" is ${x.text.length} characters; 140 fit.`);
+    if (x.art !== undefined) { const w = addressProblem(x.art, sites); if (w) p.push(`${at}: "art": ${w}.`); }
+  });
   return p;
 }
 const SHAPES: Record<string, string[]> = {

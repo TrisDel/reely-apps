@@ -43,7 +43,7 @@ request with only `apps/my-app/` in it.
 | `id` | the folder's name: small letters, digits, dashes. Never changes |
 | `name` | under the tile, up to 16 characters |
 | `version` | `"1.0.0"`; every change that goes in needs a higher one |
-| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube; `6` (reely 0.47) when it has pages to read; `7` (reely 0.48) when it has something to listen to; `8` (reely 0.49) when it has `settings`; `9` (reely 0.50) when it has a screen of its own, or no `sites` |
+| `reely` | `1`; `2` when it shows YouTube or plays a part of a film; `3` when `home` gives its page bit by bit; `4` for reely 0.40 and newer only; `5` (reely 0.43) when people can follow channels, or it remembers something, searches YouTube or shows PeerTube; `6` (reely 0.47) when it has pages to read; `7` (reely 0.48) when it has something to listen to; `8` (reely 0.49) when it has `settings`; `9` (reely 0.50) when it has a screen of its own, or no `sites`; `10` (reely 0.51) when it has `watch` |
 | `about` | on its card, up to 22 characters |
 | `more` | a sentence or two, up to 200 characters (may be left out) |
 | `by` | who made it |
@@ -51,6 +51,7 @@ request with only `apps/my-app/` in it.
 | `sites` | the websites it reaches: `["archive.org"]`. Names only. A part of one (`cdn.archive.org`) needs its own line to be fetched from; pictures and films may come from any part of a site you name. An app that needs no network, such as a game, has `[]` (`"reely": 9`) |
 | `follow` | `true` when people can follow channels in it; otherwise leave it out |
 | `settings` | what people can choose for it, up to 10 (see Settings); otherwise leave it out |
+| `watch` | how often it looks for news to show over what plays, in minutes: 5 to 1440 (see Short messages); otherwise leave it out |
 
 ## What an app answers
 
@@ -140,7 +141,14 @@ export type App = {
   screen?: (id: string) => Scene | Promise<Scene>;
   key?: (key: Key) => Scene | Promise<Scene>;
   tick?: () => Scene | Promise<Scene>;
+  /** Short messages over what plays ("reely": 10). With "watch": 15 in
+   * app.json, reely asks this every 15 minutes, once people allowed it under
+   * the app's Settings. Give only what's new and worth an interruption: reely
+   * shows each id once, and at most 3 messages an hour. */
+  watch?: () => Note[] | Promise<Note[]>;
 };
+/** A short message: "Starship lifts off in 10 minutes". */
+export type Note = { id: string; text: string; sub?: string; art?: string };
 /** The keys of the remote, and of a game controller: its arrows, the lower
  * button (ok), the left or upper one (menu), Options (play), L1 and R1. */
 export type Key = "up" | "down" | "left" | "right" | "ok" | "menu" | "play" | "previous" | "next";
@@ -335,6 +343,21 @@ works too: its arrows, the lower button for `ok`, the left or upper one for
 What the app keeps in variables lasts while its screen is open. A best score
 goes in `memory`. `apps/memory` is a game and `apps/clocks` a board; neither
 needs the network, so their `sites` are `[]`.
+
+## Short messages
+
+An app can show a short message over whatever is on, a film too: "Starship
+lifts off in 10 minutes". With `"watch": 15` in `app.json` (`"reely": 10`),
+reely asks `watch()` every 15 minutes, but only for an app on the home screen,
+and only once people allowed it under the app's Settings. It's off until then.
+
+```ts
+watch: async () => [{ id: "launch-42", text: "Starship lifts off in 10 minutes", sub: "Flight 12", art: "https://…" }],
+```
+
+Give only what's new and worth an interruption, or `[]`. reely shows each `id`
+once, and at most 3 messages of an app an hour; `text` may be 140 characters.
+`apps/launches` is an example.
 
 ## Settings
 
