@@ -1,7 +1,7 @@
 // The checks, tried with apps that are wrong in every way we could think of.
 import { build, type Index } from "../tools/build.ts";
 import { docs } from "../tools/docs.ts";
-import { addressProblem, filmProblem, lint, meant, root, Running, siteOk, types } from "../tools/lib.ts";
+import { addressProblem, filmProblem, lint, lookAtCard, lookAtPage, lookAtReading, meant, root, Running, siteOk, types } from "../tools/lib.ts";
 import { check } from "../tools/reely.ts";
 import { review } from "../tools/review.ts";
 
@@ -57,7 +57,7 @@ Deno.test("what app.json may say", async () => {
   equal((await lint(await store() + "/apps/harbour")).problems, []);
   for (const [about, says] of [
     [{ id: "other" }, "the folder is called"], [{ name: "" }, '"name" is missing'], [{ name: "A name that is far too long" }, "16 fit"],
-    [{ version: "1.0" }, "three numbers"], [{ reely: 6 }, "has to be 1"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
+    [{ version: "1.0" }, "three numbers"], [{ reely: 7 }, "is a number from 1 to 6"], [{ follow: true }, '"reely": 5'], [{ follow: false, reely: 5 }, '"follow" is true'], [{ licence: "Mine" }, "isn't a licence"], [{ licence: undefined }, '"licence" is missing'],
     [{ sites: [] }, "one to ten"], [{ sites: ["https://a.org"] }, "no website's name"], [{ sites: ["router.lan"] }, "no website's name"],
     [{ licence: undefined, license: "MIT" }, 'Did you mean "licence"'], [{ key: "x" }, `doesn't know "key"`],
   ] as [Record<string, unknown>, string][]) has((await lint(await store(about) + "/apps/harbour")).problems, says);
@@ -209,6 +209,23 @@ app({ home: async () => { const n = (await memory.get<number>("times") ?? 0) + 1
     has([String((await app.ask("open", "1")).error)], "64 kB");
   } finally { await app.stop(); }
   has((await lint(await store({}, code) + "/apps/harbour")).problems, '"reely": 5');
+});
+
+Deno.test("pages to read", async () => {
+  const code = `import { app, article } from "reely";
+app({ home: () => [{ title: "Today", items: [article({ id: "Night train", title: "Night train" })] }],
+  open: (id) => ({ title: id, read: [{ heading: "Where" }, { text: "From Amsterdam to Vienna." }, { picture: "https://a.example/1.jpg", caption: "In the snow" },
+    { quote: "Sleep well.", by: "The guard" }, { list: ["Beds", "Seats"] }, { link: "Day train", id: "Day train" }] }) });`;
+  const app = await Running.start(await store({ reely: 6 }, code) + "/apps/harbour", ["a.example"]);
+  try {
+    const page = (await app.ask("open", "Night train")).answer;
+    equal(lookAtPage(page, "open", ["a.example"]), []);
+    equal(lookAtCard({ kind: "article", id: "1", title: "A" }, "card", []), []);
+  } finally { await app.stop(); }
+  has((await lint(await store({ reely: 5 }, code) + "/apps/harbour")).problems, '"reely": 6');
+  const bad = lookAtReading([{ text: "x".repeat(5001) }, { picture: "https://b.example/1.jpg" }, { link: "No id" }, { list: [] }, { poem: "?" }, { heading: "A", text: "B" }], "open", ["a.example"]);
+  for (const words of ["5000 is the most", '"picture"', 'needs the "id"', '"list" is a list', "is none of", '"text"']) has(bad, words);
+  has(lookAtReading("words", "open", []), '"read" is a list');
 });
 
 Deno.test("the list: new versions only, never changed, never older", async () => {
