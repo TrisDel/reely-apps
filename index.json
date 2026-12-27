@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798361235,
+ "serial": 1798363343,
  "apps": [
   {
    "id": "clocks",
@@ -537,6 +537,27 @@
     "app.json": "72004f4153d17eb8768cf715453737f8bb9b12616f0d58f7c83702a9a3085b7d",
     "main.ts": "983c030a98640c9de990cc13f6c6558f18db284784f843d29424dc9649f01ce7",
     "icon.png": "153acf3dfc87a31b689c5bb171f1d31f2a3c6e8128061984c7c703b257e5d85e"
+   }
+  },
+  {
+   "id": "launches",
+   "name": "Launches",
+   "version": "1.0.0",
+   "reely": 10,
+   "about": "Rockets going up",
+   "more": "The next rocket launches all over the world: when, where and what they carry, from The Space Devs. Allow its messages under Settings, and it tells you a few minutes before one lifts off.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "ll.thespacedevs.com",
+    "digitaloceanspaces.com"
+   ],
+   "watch": 15,
+   "path": "apps/launches/1.0.0",
+   "files": {
+    "app.json": "9e2f039e8fc54a0e60914a4fb1ea3ebde8c91c18d5ce382fb4578142a1c772e4",
+    "main.ts": "2fd516cdcd7280b576122ad801328a479b7931ce05b1c1384e3f3b4401706f1f",
+    "icon.png": "cbe3cd65c148383dd0356cc40455fb1ca19fb82eb9508dd67af2d5b7888ce3c1"
    }
   },
   {
