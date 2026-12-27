@@ -17,7 +17,7 @@ async function* home(): AsyncGenerator<Row[]> {
   const seen = new Set<string>();
   for (const [i, [title, cards]] of asked.entries()) {
     const items = (await cards.catch(() => [] as Card[])).filter((c) => !seen.has(c.id) && seen.add(c.id)).slice(0, 20);
-    if (items.length >= 4) rows[i] = { title, items };          // a row of one or two looks unfinished
+    if (items.length >= (i ? 4 : 1)) rows[i] = { title, items };     // a subject with one or two looks unfinished
     const some = rows.filter((r): r is Row => !!r);
     if (some.length) yield some;
   }
