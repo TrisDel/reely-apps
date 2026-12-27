@@ -22,6 +22,7 @@ export const KITS: Record<number, string> = {
   4: "for reely 0.40 and newer",
   5: "when people can follow channels in it, or it remembers something, searches YouTube or shows PeerTube (reely 0.43)",
   6: "for pages to read: article cards and read in a page (reely 0.47)",
+  7: "for something to listen to: sound and album cards, radio and podcasts (reely 0.48)",
 };
 export const KIT = Math.max(...Object.keys(KITS).map(Number));
 
@@ -51,8 +52,11 @@ export function siteOk(site: unknown): site is string {
 }
 
 /** https, from one of its sites (or a part of one). "" when it's fine. */
+/** Pictures that radio and podcasts handed out, as reely keeps them on the box. */
+export const given = new Set<string>();
 export function addressProblem(url: unknown, sites: string[]): string {
   if (typeof url !== "string" || !URL.canParse(url)) return `${JSON.stringify(url)} is no address`;
+  if (given.has(url) && (sites.includes("radio-browser.info") || sites.includes("itunes.apple.com"))) return "";
   const u = new URL(url);
   if (u.protocol !== "https:") return `${url} has to start with https://`;
   if (u.port || u.username || u.password) return `${url} may not have a port or a sign-in in it`;
@@ -115,6 +119,9 @@ export async function lint(folder: string): Promise<Found> {
   if (/\b(memory\s*\.\s*[gs]et|peertube\s*\.\s*(search|channel|newest)|youtube\s*\.\s*search)\b|\bpeertube\s*:/.test(code) || a.follow !== undefined) {
     if (Number(a.reely) < 5) problems.push('It follows channels, remembers something, searches YouTube or shows PeerTube: that takes "reely": 5 in app.json.');
   }
+  if (/\b(sound|album)\s*\(|\b(radio|podcasts)\s*\.\s*(search|top|tag|podcast)\b|\b(radio|podcast)\s*:/.test(code) && Number(a.reely) < 7) problems.push('main.ts has something to listen to (sound, album, radio, podcasts): that takes "reely": 7 in app.json.');
+  if (/\bradio\s*\.\s*(search|top|tag)\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("radio-browser.info")) problems.push('main.ts uses radio: add "radio-browser.info" to "sites" in app.json.');
+  if (/\bpodcasts\s*\.\s*(search|podcast)\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("itunes.apple.com")) problems.push('main.ts uses podcasts: add "itunes.apple.com" to "sites" in app.json.');
   if (/\barticle\s*\(|\bread\s*:/.test(code) && Number(a.reely) < 6) problems.push('main.ts shows pages to read (article, read): that takes "reely": 6 in app.json.');
   if (/\byoutube\s*\.\s*search\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
   if (/\bpeertube\s*(\.\s*(search|channel|newest)\b|:)/.test(code) && Array.isArray(a.sites) && !a.sites.includes("sepiasearch.org")) problems.push('main.ts uses PeerTube: add "sepiasearch.org" to "sites" in app.json.');
@@ -216,6 +223,106 @@ async function askPeerTube(o: { what?: string; of?: string; count?: number }): P
   const [name, site] = of.split("@");
   return cards(await get(site ?? "", `/api/v1/video-channels/${encodeURIComponent(name)}/videos?start=0&count=${count}&sort=-publishedAt&nsfw=false`), site);
 }
+/** Radio and podcasts, as reely does them on the box (src/videos/Listening.cpp). */
+const testing = () => !!(Deno.env.get("REEL_RADIO") || Deno.env.get("REEL_APPLE"));
+const outsideOk = (url: unknown) => {
+  if (typeof url !== "string" || !URL.canParse(url)) return false;
+  const u = new URL(url);
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password) return false;
+  return (testing() && u.hostname === "127.0.0.1") || (siteOk(u.hostname.toLowerCase()) && !/^[\d.]+$|:/.test(u.hostname));
+};
+const picture = (url: unknown) => {
+  if (typeof url !== "string" || url.length > 2000 || !outsideOk(url) || (!url.startsWith("https://") && !testing())) return undefined;
+  given.add(url);
+  return url;
+};
+const clean = (s: unknown, most: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, most);
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+async function json(url: string) {
+  const r = await fetch(url, { headers: { "User-Agent": "reely" }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`${new URL(url).hostname} answers ${r.status}`);
+  return await r.json();
+}
+const radioAt = (path: string) => (Deno.env.get("REEL_RADIO") || "https://de1.api.radio-browser.info") + path;
+const appleAt = (path: string) => (Deno.env.get("REEL_APPLE") || "https://itunes.apple.com") + path;
+type Station = Record<string, string>;
+function stationCard(s: Station) {
+  const name = clean(s.name, 120);
+  if (!UUID.test(s.stationuuid) || !name || !outsideOk(s.url_resolved)) return undefined;
+  const tags = String(s.tags ?? "").split(",").map((t) => t.trim()).filter((t) => t);
+  const sub = [clean(s.country, 40), tags.slice(0, 3).join(", ")].filter((t) => t).join(" · ").slice(0, 120);
+  return { kind: "sound", id: s.stationuuid, title: name, sub, live: true, art: picture(s.favicon) };
+}
+async function stations(q: Record<string, string>, count: number) {
+  const all = await json(radioAt("/json/stations/search?" + new URLSearchParams({ ...q, limit: String(count * 2), hidebroken: "true", order: "clickcount", reverse: "true" }))) as Station[];
+  const names = new Set<string>(), cards = [];
+  for (const s of all) {
+    const c = stationCard(s);
+    if (!c || names.has(c.title.toLowerCase())) continue;
+    names.add(c.title.toLowerCase());
+    cards.push(c);
+  }
+  return cards.slice(0, count);
+}
+type Episode = { kind: string; id: string; title: string; at?: number; seconds?: number; art?: string; url: string };
+const feeds = new Map<string, { podcast: Record<string, unknown>; episodes: Map<string, Episode> }>();
+const seconds = (s: string) => s.trim().split(":").reduce((n, p) => (Number.isFinite(n) && /^\d+$/.test(p) ? n * 60 + Number(p) : NaN), 0);
+const tag = (xml: string, name: string) => {
+  const m = new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, "i").exec(xml);
+  return m ? m[1].replace(/^\s*<!\[CDATA\[([\s\S]*?)\]\]>\s*$/, "$1").trim() : "";
+};
+const attr = (xml: string, name: string, key: string) => new RegExp(`<${name}\\b[^>]*\\b${key}="([^"]*)"`, "i").exec(xml)?.[1]?.replace(/&amp;/g, "&") ?? "";
+async function podcast(id: string) {
+  if (!/^\d{1,15}$/.test(id)) throw new Error("That isn't a podcast.");
+  const kept = feeds.get(id);
+  if (kept) return kept;
+  const p = (await json(appleAt(`/lookup?entity=podcast&id=${id}`))).results?.[0];
+  if (!p || !outsideOk(p.feedUrl)) throw new Error("This podcast isn't there any more.");
+  const r = await fetch(p.feedUrl, { headers: { "User-Agent": "reely" }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`${new URL(p.feedUrl).hostname} answers ${r.status}`);
+  const xml = (await r.text()).slice(0, 8 * 1024 * 1024), episodes = new Map<string, Episode>();
+  const head = xml.split(/<item[\s>]/i)[0];
+  for (const m of xml.matchAll(/<item[\s>]([\s\S]*?)<\/item>/gi)) {
+    const it = m[1], url = attr(it, "enclosure", "url"), guid = clean(tag(it, "guid") || url, 300), title = clean(tag(it, "title"), 200);
+    if (episodes.size >= 300 || !guid || !title || !outsideOk(url) || episodes.has(guid)) continue;
+    const at = Date.parse(tag(it, "pubDate")) / 1000, s = seconds(tag(it, "itunes:duration"));
+    episodes.set(guid, { kind: "sound", id: `${id}/${guid}`, title, at: at > 0 ? at : undefined, seconds: s > 0 ? s : undefined, art: picture(attr(it, "itunes:image", "href")), url });
+  }
+  if (!episodes.size) throw new Error("This podcast has nothing to listen to.");
+  const about = (tag(head, "description") || tag(head, "itunes:summary")).replace(/<br\s*\/?>|<\/p>/g, "\n").replace(/<[^>]*>/g, "").trim().slice(0, 1200);
+  const art = picture(p.artworkUrl600 || attr(head, "itunes:image", "href"));
+  const all = { podcast: { id, title: clean(p.collectionName, 200), sub: clean(p.artistName, 120), text: about, art,
+    episodes: [...episodes.values()].map(({ url: _, ...card }) => ({ ...card, art: card.art ?? art })) }, episodes };
+  feeds.set(id, all);
+  return all;
+}
+async function askListening(o: { what?: string; of?: string; count?: number }): Promise<unknown> {
+  const of = String(o.of ?? ""), count = Math.min(100, Math.max(1, Number(o.count) || 30));
+  if (o.what === "radio-search" && of.trim()) return await stations({ name: of.replace(/\s+/g, " ").trim().slice(0, 100) }, count);
+  if (o.what === "radio-tag" && of.trim()) return await stations({ tag: of.trim().toLowerCase().slice(0, 60), tagExact: "true" }, count);
+  if (o.what === "radio-top") return await stations(/^[A-Z]{2}$/.test(of) ? { countrycode: of } : {}, count);
+  if (o.what === "podcast-search" && of.trim()) {
+    const all = await json(appleAt("/search?" + new URLSearchParams({ media: "podcast", entity: "podcast", term: of.trim().slice(0, 100), limit: String(Math.min(count, 50)) })));
+    return (all.results ?? []).flatMap((p: Record<string, unknown>) => {
+      const id = String(p.collectionId ?? ""), title = clean(p.collectionName, 200);
+      return /^\d{1,15}$/.test(id) && title && outsideOk(p.feedUrl) ? [{ kind: "album", id, title, sub: clean(p.artistName, 120), art: picture(p.artworkUrl600) }] : [];
+    });
+  }
+  if (o.what === "podcast") return (await podcast(of)).podcast;
+  throw new Error(`"${of.slice(0, 80)}" is nothing to look for`);
+}
+/** Where a station or an episode is, as reely finds it before it plays. */
+export async function soundAt(f: { radio?: string; podcast?: string }): Promise<string> {
+  if (f.radio !== undefined) {
+    const s = (await json(radioAt(`/json/stations/byuuid/${f.radio}`)))[0];
+    if (!s || !stationCard(s)) throw new Error("this station isn't there any more");
+    return s.url_resolved;
+  }
+  const [id, ...rest] = String(f.podcast).split("/"), e = (await podcast(id)).episodes.get(rest.join("/"));
+  if (!e) throw new Error("this episode isn't there any more");
+  return e.url;
+}
+
 /** Is this video still there? */
 export async function peertubeProblem(id: string): Promise<string> {
   const [uuid, site] = id.split("@"), at = Deno.env.get("REEL_PEERTUBE");
@@ -313,6 +420,8 @@ export class Running {
       return null;
     }
     if (o.what?.startsWith("peertube-")) { has("sepiasearch.org"); return await askPeerTube(o); }
+    if (o.what?.startsWith("radio-")) { has("radio-browser.info"); return await askListening(o); }
+    if (o.what?.startsWith("podcast")) { has("itunes.apple.com"); return await askListening(o); }
     has("youtube.com");
     return await askYouTube(o);
   }
@@ -351,9 +460,17 @@ export const isObject = (v: unknown): v is Any => typeof v === "object" && v !==
 export function filmProblem(f: unknown, sites: string[]): string {
   if (!isObject(f)) return "it has to give { url }, { youtube } or { peertube }";
   const p: string[] = [];
-  unknown(f, ["url", "youtube", "peertube", "from", "to"], "the answer", p);
+  unknown(f, ["url", "youtube", "peertube", "radio", "podcast", "from", "to"], "the answer", p);
   if (p.length) return p[0].replace(/\.$/, "");
   for (const k of ["from", "to"]) if (f[k] !== undefined && !(typeof f[k] === "number" && (f[k] as number) >= 0)) return `"${k}" is a number of seconds`;
+  if (f.radio !== undefined) {
+    if (typeof f.radio !== "string" || !UUID.test(f.radio)) return `${JSON.stringify(f.radio)} is no station's id: use the id of a card from radio`;
+    return sites.includes("radio-browser.info") ? "" : 'add "radio-browser.info" to "sites" in app.json';
+  }
+  if (f.podcast !== undefined) {
+    if (typeof f.podcast !== "string" || !/^\d{1,15}\/./.test(f.podcast)) return `${JSON.stringify(f.podcast)} is no episode's id: use the id of a card from podcasts`;
+    return sites.includes("itunes.apple.com") ? "" : 'add "itunes.apple.com" to "sites" in app.json';
+  }
   if (f.peertube !== undefined) {
     const site = String(f.peertube).split("@")[1];
     if (!/^[0-9a-f-]{36}@/.test(String(f.peertube)) || !siteOk(site)) return `${JSON.stringify(f.peertube)} is no PeerTube video's id`;
@@ -368,7 +485,7 @@ export function lookAtCard(c: unknown, where: string, sites: string[]): string[]
   const p: string[] = [];
   if (!isObject(c)) return [`${where} isn't a card: make it with video({ … }) or poster({ … }).`];
   unknown(c, CARD, where, p);
-  if (c.kind !== "video" && c.kind !== "poster" && c.kind !== "article") p.push(`${where}: make it with video({ … }), poster({ … }) or article({ … }).`);
+  if (!["video", "poster", "article", "sound", "album"].includes(String(c.kind))) p.push(`${where}: make it with video({ … }), poster({ … }), article({ … }), sound({ … }) or album({ … }).`);
   if (typeof c.id !== "string" || !c.id || c.id.length > 500) p.push(`${where}: "id" is a text of 1 to 500 characters.`);
   if (typeof c.title !== "string" || !c.title.trim()) p.push(`${where}: "title" is missing.`);
   if (c.sub !== undefined && typeof c.sub !== "string") p.push(`${where}: "sub" has to be a text.`);
