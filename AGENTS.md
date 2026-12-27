@@ -168,7 +168,15 @@ export type App = {
    * the app's Settings. Give only what's new and worth an interruption: reely
    * shows each id once, and at most 3 messages an hour. */
   watch?: () => Note[] | Promise<Note[]>;
+  /** Spoken to ("reely": 12): "Okay Nabu, ask Radio to play jazz" gives
+   * voice("play jazz"). Say something back, and open, play or search for
+   * something if that's what was asked. */
+  voice?: (words: string) => Answer | Promise<Answer>;
 };
+/** What an app answers when it's spoken to: say is shown where reely shows
+ * what it heard; open opens a card's page, play plays a card, search shows
+ * the app's search for those words. */
+export type Answer = { say?: string; open?: Card; play?: Card; search?: string };
 /** A short message: "Starship lifts off in 10 minutes". */
 export type Note = { id: string; text: string; sub?: string; art?: string };
 /** The keys of the remote, and of a game controller: its arrows, the lower
@@ -468,6 +476,26 @@ come from OpenStreetMap, which reely asks itself, and it names OpenStreetMap
 on the map as they ask: your app doesn't need it in its `sites`.
 `apps/earthquakes` has both.
 
+## Being spoken to
+
+With `"reely": 12` an app can be spoken to. "Okay Nabu, ask Radio to play
+jazz" asks Radio's `voice` with what came after its name: `"play jazz"`.
+"Tell" works as well as "ask", and a "to" at the start is taken off.
+
+```ts
+voice: async (words) => {
+  const station = (await radio.tag("jazz", 1))[0];
+  return station ? { say: `Playing ${station.title}`, play: station } : { say: "I couldn't find one." };
+},
+```
+
+`say` is shown where reely shows what it heard, for a few seconds; keep it
+to one short sentence. `play` plays a card, `open` opens a card's page and
+`search` shows your app's search for those words; give at most one of those
+three. People speak loosely, so be kind to extra words like "some" or
+"please", and say what they can ask when you don't understand. `apps/radio`
+is an example.
+
 ## Something to listen to
 
 With `"reely": 7` an app can play sound without a picture: radio, podcasts,
@@ -534,6 +562,12 @@ and `peertube.newest`. `play: (id) => ({ peertube: id })` plays one.
 9. **Only show what may be shown**: free films, open archives, a maker's own
    videos. No pirated films, nothing for adults only, and no logo or name
    that isn't yours to use.
+10. **Quality comes first.** The store takes only apps that are genuinely
+    useful or fun on a TV and work well; the others are turned down. Make it
+    easy with a remote, leave no empty cards or rows, write whole and natural
+    sentences, say in plain words when something is down, and cope with odd
+    answers from a site. Try every page with `deno task try` before you send
+    it in, and look at it as somebody on the sofa would.
 
 ## The locks
 

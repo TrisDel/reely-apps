@@ -44,6 +44,26 @@ On your TV you'll find them on the Apps page, under **From the store** (you
 need reely 0.38 or newer, 0.39.1 for the newest NBA and NFL, 0.40 for MLB, and 0.43 for
 YouTube and PeerTube).
 
+## ⭐ Quality comes first
+
+The store is meant to stay small and good. **An app is only taken in when it's
+genuinely useful or fun on a TV, and works well.** A hundred thin apps would
+make reely worse, so an app that doesn't meet this is turned down, however
+much work went into it. Before you send one in, check that:
+
+- **it's worth having on a TV**: something people would choose to watch,
+  read, hear or play from the sofa, not a website squeezed onto a screen;
+- **it's easy with a remote**: a clear first page, few steps to what you
+  want, and words that say what will happen;
+- **it looks finished**: pictures that fit, no empty cards or rows, titles
+  that read naturally, and texts written in whole sentences;
+- **it keeps working**: it answers quickly, says in plain words when a site
+  is down, and copes with odd answers instead of stopping;
+- **it does one thing well** rather than many things halfway.
+
+When it's close, you'll get notes on what to improve. When it isn't something
+the store needs, you'll hear why.
+
 ## 🛠️ Make one
 
 1. Install [Deno](https://deno.com), and fork this repository.

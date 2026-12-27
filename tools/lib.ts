@@ -54,6 +54,7 @@ export const KITS: Record<number, string> = {
   9: "for a screen of its own: screen cards, screen, key and tick, or no sites at all (reely 0.50)",
   10: "for short messages over what plays: watch (reely 0.51)",
   11: "for charts and maps on a page to read (reely 0.54)",
+  12: "when it can be spoken to: voice (reely 0.55)",
 };
 export const KIT = Math.max(...Object.keys(KITS).map(Number));
 
@@ -160,6 +161,7 @@ export async function lint(folder: string): Promise<Found> {
   if (/\bscreen\s*\(|\bscreen\s*:|\btick\s*:/.test(code) && Number(a.reely) < 9) problems.push('main.ts has a screen of its own: that takes "reely": 9 in app.json.');
   if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && Number(a.reely) < 8) problems.push('main.ts asks for its settings: that takes "reely": 8 in app.json.');
   if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && a.settings === undefined) notes.push('main.ts asks for its settings, but app.json has no "settings": it gets { }.');
+  if (/\bvoice\s*[:,(]/.test(code) && /\bapp\s*\(\s*\{[\s\S]*\bvoice\b/.test(code) && Number(a.reely) < 12) problems.push('main.ts can be spoken to (voice): that takes "reely": 12 in app.json.');
   if (/\b(chart|map)\s*:\s*\{/.test(code) && Number(a.reely) < 11) problems.push('main.ts has a chart or a map on a page: that takes "reely": 11 in app.json.');
   if (/\barticle\s*\(|\bread\s*:/.test(code) && Number(a.reely) < 6) problems.push('main.ts shows pages to read (article, read): that takes "reely": 6 in app.json.');
   if (/\byoutube\s*\.\s*search\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("youtube.com")) problems.push('main.ts uses YouTube: add "youtube.com" to "sites" in app.json.');
