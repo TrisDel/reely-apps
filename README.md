@@ -35,6 +35,8 @@ app({
 | <img src="apps/wiki-reader/icon.png" width="78" alt=""> | **Wiki Reader** | Wikipedia to read on the TV: today's article, the most read and this day in history |
 | <img src="apps/radio/icon.png" width="78" alt=""> | **Radio** | Tens of thousands of stations from all over the world |
 | <img src="apps/podcasts/icon.png" width="78" alt=""> | **Podcasts** | Find any podcast and listen to it, with the newest episode first |
+| <img src="apps/memory/icon.png" width="78" alt=""> | **Memory** | The card game: find the pairs, with the remote or a game controller |
+| <img src="apps/clocks/icon.png" width="78" alt=""> | **Clocks** | Four big clocks with the time in cities around the world |
 
 On your TV you'll find them on the Apps page, under **From the store** (you
 need reely 0.38 or newer, 0.39.1 for the newest NBA and NFL, 0.40 for MLB, and 0.43 for

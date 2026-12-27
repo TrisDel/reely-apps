@@ -1,7 +1,7 @@
 // deno task new my-app          a new app to start from
 // deno task check apps/my-app   everything GitHub checks too
 // deno task try apps/my-app     what it shows, printed (also: try … search words, open ID, play ID, channel ID)
-import { addressProblem, canAskYouTube, filmProblem, type Found, isObject, lint, soundAt, lookAtCard, lookAtPage, lookAtRows, peertubeProblem, root, Running, types } from "./lib.ts";
+import { addressProblem, canAskYouTube, filmProblem, type Found, isObject, lint, lookAtScene, soundAt, lookAtCard, lookAtPage, lookAtRows, peertubeProblem, root, Running, types } from "./lib.ts";
 
 type Card = { kind?: string; id: string; title: string; sub?: string; art?: string; by?: { id: string; name: string } };
 type Page = { read?: unknown[] };
@@ -58,7 +58,8 @@ export async function check(folder: string, say: (line: string) => void = () => 
     const art = cards.find((c) => c.art)?.art;
     if (art && !addressProblem(art, sites)) { const w = await reach(art, "picture"); if (w) problems.push(w + "."); }
     // Something to read leads to its page; everything else to something to watch.
-    const toWatch = cards.some((c) => c.kind !== "article" && c.kind !== "album");
+    const toWatch = cards.some((c) => c.kind !== "article" && c.kind !== "album" && c.kind !== "screen");
+    if (cards.some((c) => c.kind === "screen") && !app.can.includes("screen")) problems.push("There's no screen: a screen card has to lead to the app's own screen.");
     if (toWatch && !app.can.includes("play")) problems.push("There's no play: a card has to lead to something to watch.");
     if (cards.some((c) => c.kind === "album") && !app.can.includes("open")) problems.push("There's no open: an album card has to lead to its page.");
     if (cards.some((c) => c.kind === "article") && !app.can.includes("open")) problems.push("There's no open: a card to read has to lead to its page.");
@@ -76,6 +77,25 @@ export async function check(folder: string, say: (line: string) => void = () => 
         seen.push(`${at}: ${url ?? (film?.youtube ? "YouTube " + film.youtube : film?.peertube ? "PeerTube " + film.peertube : "nothing")}${film?.to ? `, from ${film.from ?? 0} to ${film.to} s` : ""}`);
     };
     for (const c of some) {
+      if (c.kind === "screen") {
+        if (!app.can.includes("screen")) continue;
+        // Opened, a few keys, and the tick it asks for.
+        const at = `screen "${c.title}"`;
+        let r = await app.ask("screen", c.id), shown = 0, n = 0;
+        const look = (what: string) => {
+          if (r.error !== undefined) { problems.push(`${at}, ${what}: no answer. ${why(r)}`); return false; }
+          problems.push(...lookAtScene(r.answer, `${at}, ${what}`, sites));
+          shown = Math.max(shown, ((r.answer as { shapes?: unknown[] })?.shapes ?? []).length);
+          n++;
+          return true;
+        };
+        if (look("at first")) {
+          for (const k of ["right", "ok", "down", "ok", "left", "up", "menu"]) { r = await app.ask("key", k); if (!look(`after ${k}`)) break; }
+          if (app.can.includes("tick")) { r = await app.ask("tick"); look("tick"); }
+        }
+        seen.push(`${at}: ${n} scenes, up to ${shown} shapes`);
+        continue;
+      }
       if (app.can.includes("open") && c.kind !== "sound") {
         const r = await app.ask("open", c.id), at = `open "${c.title}"`;
         if (r.error !== undefined) problems.push(`${at}: no answer. ${why(r)}`);
@@ -90,7 +110,7 @@ export async function check(folder: string, say: (line: string) => void = () => 
         const first = c.kind === "album" ? (r.answer as { rows?: Row[] } | undefined)?.rows?.[0]?.items?.[0] : undefined;
         if (first && first.kind === "sound" && app.can.includes("play")) await tryPlay(first);
       }
-      if (app.can.includes("play") && c.kind !== "article" && c.kind !== "album") await tryPlay(c);
+      if (app.can.includes("play") && c.kind !== "article" && c.kind !== "album" && c.kind !== "screen") await tryPlay(c);
     }
     const by = cards.find((c) => c.by)?.by;
     if (about.follow && !by) problems.push('No card says which channel it\'s from ("by"), so nobody can follow one.');

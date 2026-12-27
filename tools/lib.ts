@@ -51,6 +51,7 @@ export const KITS: Record<number, string> = {
   6: "for pages to read: article cards and read in a page (reely 0.47)",
   7: "for something to listen to: sound and album cards, radio and podcasts (reely 0.48)",
   8: "when it has settings in app.json (reely 0.49)",
+  9: "for a screen of its own: screen cards, screen, key and tick, or no sites at all (reely 0.50)",
 };
 export const KIT = Math.max(...Object.keys(KITS).map(Number));
 
@@ -136,7 +137,7 @@ export async function lint(folder: string): Promise<Found> {
   }
   if (typeof a.licence !== "string") problems.push('app.json: "licence" is missing. Any open-source licence is fine: "MIT", for example.');
   else if (!LICENCES.includes(a.licence)) problems.push(`app.json: "${a.licence}" isn't a licence we know. One of: ${LICENCES.join(", ")}.`);
-  if (!Array.isArray(a.sites) || a.sites.length < 1 || a.sites.length > 10) problems.push('app.json: "sites" names the one to ten websites the app reaches: ["archive.org"].');
+  if (!Array.isArray(a.sites) || a.sites.length > 10 || (a.sites.length < 1 && Number(a.reely) < 9)) problems.push('app.json: "sites" names the one to ten websites the app reaches: ["archive.org"]. From "reely": 9 on, an app that needs none (a game, a clock) has [ ].');
   else for (const s of a.sites) if (!siteOk(s)) problems.push(`app.json: ${JSON.stringify(s)} in "sites" is no website's name. Only the name: "archive.org", without https://, a port or a *.`);
 
   // main.ts
@@ -152,6 +153,7 @@ export async function lint(folder: string): Promise<Found> {
   if (/\b(sound|album)\s*\(|\b(radio|podcasts)\s*\.\s*(search|top|tag|podcast)\b|\b(radio|podcast)\s*:/.test(code) && Number(a.reely) < 7) problems.push('main.ts has something to listen to (sound, album, radio, podcasts): that takes "reely": 7 in app.json.');
   if (/\bradio\s*\.\s*(search|top|tag)\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("radio-browser.info")) problems.push('main.ts uses radio: add "radio-browser.info" to "sites" in app.json.');
   if (/\bpodcasts\s*\.\s*(search|podcast)\b/.test(code) && Array.isArray(a.sites) && !a.sites.includes("itunes.apple.com")) problems.push('main.ts uses podcasts: add "itunes.apple.com" to "sites" in app.json.');
+  if (/\bscreen\s*\(|\bscreen\s*:|\btick\s*:/.test(code) && Number(a.reely) < 9) problems.push('main.ts has a screen of its own: that takes "reely": 9 in app.json.');
   if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && Number(a.reely) < 8) problems.push('main.ts asks for its settings: that takes "reely": 8 in app.json.');
   if (/\bsettings\s*(<[^>]*>)?\s*\(\s*\)/.test(code) && a.settings === undefined) notes.push('main.ts asks for its settings, but app.json has no "settings": it gets { }.');
   if (/\barticle\s*\(|\bread\s*:/.test(code) && Number(a.reely) < 6) problems.push('main.ts shows pages to read (article, read): that takes "reely": 6 in app.json.');
@@ -434,7 +436,7 @@ export class Running {
     await Deno.writeTextFile(dir + "/map.json", JSON.stringify({ imports: { reely: dataUrl(await Deno.readTextFile(root + "/reely.ts")), "file:///": null, [boot]: boot } }));
     const child = new Deno.Command(Deno.execPath(), {
       args: ["run", "--quiet", "--no-prompt", "--no-remote", "--no-npm", "--no-lock", "--no-config", "--import-map=map.json",
-        "--v8-flags=--max-old-space-size=128", "--allow-net=" + net.join(","), "boot.ts"],
+        "--v8-flags=--max-old-space-size=128", ...(net.length ? ["--allow-net=" + net.join(",")] : []), "boot.ts"],
       cwd: dir, clearEnv: true, env: { HOME: dir, DENO_DIR: dir + "/deno", DENO_NO_UPDATE_CHECK: "1", NO_COLOR: "1" },
       stdin: "piped", stdout: "piped", stderr: "piped",
     }).spawn();
@@ -523,7 +525,7 @@ export function lookAtCard(c: unknown, where: string, sites: string[]): string[]
   const p: string[] = [];
   if (!isObject(c)) return [`${where} isn't a card: make it with video({ … }) or poster({ … }).`];
   unknown(c, CARD, where, p);
-  if (!["video", "poster", "article", "sound", "album"].includes(String(c.kind))) p.push(`${where}: make it with video({ … }), poster({ … }), article({ … }), sound({ … }) or album({ … }).`);
+  if (!["video", "poster", "article", "sound", "album", "screen"].includes(String(c.kind))) p.push(`${where}: make it with video({ … }), poster({ … }), article({ … }), sound({ … }), album({ … }) or screen({ … }).`);
   if (typeof c.id !== "string" || !c.id || c.id.length > 500) p.push(`${where}: "id" is a text of 1 to 500 characters.`);
   if (typeof c.title !== "string" || !c.title.trim()) p.push(`${where}: "title" is missing.`);
   if (c.sub !== undefined && typeof c.sub !== "string") p.push(`${where}: "sub" has to be a text.`);
@@ -564,6 +566,36 @@ export function lookAtPage(g: unknown, where: string, sites: string[]): string[]
   if (g.rows !== undefined) p.push(...lookAtRows(g.rows, where, sites));
   if (g.read !== undefined) p.push(...lookAtReading(g.read, where, sites));
   return p;
+}
+const SHAPES: Record<string, string[]> = {
+  box: ["x", "y", "w", "h", "color", "radius", "border", "borderColor", "opacity"],
+  circle: ["x", "y", "r", "color", "border", "borderColor", "opacity"],
+  line: ["x", "y", "x2", "y2", "width", "color", "opacity"],
+  text: ["x", "y", "text", "size", "w", "align", "bold", "color", "opacity"],
+  picture: ["x", "y", "w", "h", "url", "radius", "opacity"],
+};
+const COLOUR = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+/** What's wrong with a scene, as reely reads it (OutsideApp::scene). */
+export function lookAtScene(g: unknown, where: string, sites: string[]): string[] {
+  if (!isObject(g)) return [`${where} has to give a scene: { shapes: [ … ] }.`];
+  const p: string[] = [];
+  unknown(g, ["background", "shapes", "after", "say", "done"], where, p);
+  if (g.background !== undefined && !COLOUR.test(String(g.background))) p.push(`${where}: "background" is a colour: "#101218".`);
+  if (g.after !== undefined && !(typeof g.after === "number" && g.after >= 100)) p.push(`${where}: "after" is 100 milliseconds or more.`);
+  if (!Array.isArray(g.shapes)) return [...p, `${where}: "shapes" is a list: [box({ … }), words({ … })].`];
+  if (g.shapes.length > 600) p.push(`${where}: ${g.shapes.length} shapes; reely draws 600.`);
+  g.shapes.slice(0, 600).forEach((s, i) => {
+    const at = `${where}, shape ${i + 1}`;
+    if (!isObject(s) || !SHAPES[String(s.kind)]) { p.push(`${at}: make it with box, circle, line, words or picture.`); return; }
+    unknown(s, ["kind", ...SHAPES[String(s.kind)]], at, p);
+    for (const k of ["x", "y", "w", "h", "r", "x2", "y2", "size", "radius", "border", "width", "opacity"]) {
+      if (s[k] !== undefined && !(typeof s[k] === "number" && Number.isFinite(s[k]))) p.push(`${at}: "${k}" is a number.`);
+    }
+    for (const k of ["color", "borderColor"]) if (s[k] !== undefined && !COLOUR.test(String(s[k]))) p.push(`${at}: "${k}" is a colour: "#rgb", "#rrggbb" or "#rrggbbaa".`);
+    if (s.kind === "text" && (typeof s.text !== "string" || !s.text.trim())) p.push(`${at}: "text" is missing.`);
+    if (s.kind === "picture") { const w = addressProblem(s.url, sites); if (w) p.push(`${at}: "url": ${w}.`); }
+  });
+  return p.slice(0, 20);
 }
 const BLOCKS: Record<string, string[]> = { heading: ["heading"], text: ["text"], picture: ["picture", "caption"], quote: ["quote", "by"], list: ["list"], link: ["link", "id"] };
 export function lookAtReading(read: unknown, where: string, sites: string[]): string[] {
