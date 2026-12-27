@@ -1,7 +1,7 @@
 {
   "id": "earthquakes",
   "name": "Earthquakes",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "reely": 12,
   "about": "Where the earth shook",
   "more": "The world's earthquakes of the past week on a map, how many there were each day, and each strong one with where it was and how deep. From the US Geological Survey, which measures them everywhere.",

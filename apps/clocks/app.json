@@ -1,7 +1,7 @@
 {
   "id": "clocks",
   "name": "Clocks",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "reely": 9,
   "about": "Time around the world",
   "more": "Four big clocks with the time in cities around the world, and the day it is there. Choose the cities under Settings.",

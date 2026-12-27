@@ -1,0 +1,67 @@
+{
+ "clocks": [
+  "c25a0c",
+  "7a330d",
+  "clocks/icon.png"
+ ],
+ "earthquakes": [
+  "567430",
+  "22351a",
+  "earthquakes/icon.png"
+ ],
+ "launches": [
+  "244383",
+  "0b1630",
+  "launches/icon.png"
+ ],
+ "memory": [
+  "2f6af0",
+  "1d3a8c",
+  "memory/icon.png"
+ ],
+ "mlb": [
+  "174a96",
+  "0b2c62",
+  "mlb/icon.png"
+ ],
+ "nba": [
+  "2f66d0",
+  "173a8a",
+  "nba/icon.png"
+ ],
+ "nfl": [
+  "12397a",
+  "061a3c",
+  "nfl/icon.png"
+ ],
+ "old-films": [
+  "952c45",
+  "3e0f1c",
+  "old-films/icon.png"
+ ],
+ "peertube": [
+  "f08f32",
+  "a14b10",
+  "peertube/icon.png"
+ ],
+ "podcasts": [
+  "129a8d",
+  "0a4f49",
+  "podcasts/icon.png"
+ ],
+ "radio": [
+  "c94810",
+  "7a2a10",
+  "radio/icon.png"
+ ],
+ "wiki-reader": [
+  "626a7a",
+  "2c3038",
+  "wiki-reader/icon.png"
+ ],
+ "youtube": [
+  "25a873",
+  "0c5a3c",
+  "youtube/icon.png"
+ ]
+}

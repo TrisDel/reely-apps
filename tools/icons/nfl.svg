@@ -1,0 +1,5 @@
+<!-- full --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 640"><!--back--><defs><linearGradient id="n1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12397a"/><stop offset="1" stop-color="#061a3c"/></linearGradient></defs>
+<rect width="1040" height="640" fill="url(#n1)"/><path d="M0 470 L1040 130 L1040 250 L0 590 Z" fill="#c8102e"/><path d="M0 456 L1040 116 L1040 130 L0 470 Z M0 590 L1040 250 L1040 264 L0 604 Z" fill="#fff"/><!--/back-->
+<!--front--><g transform="rotate(-18 520 320)"><path d="M330 320 Q520 150 710 320 Q520 490 330 320 Z" fill="#9a4a24"/><path d="M330 320 Q520 150 710 320 Q520 490 330 320 Z" fill="none" stroke="#fff" stroke-width="10"/>
+<path d="M372 288 Q392 320 372 352 M668 288 Q648 320 668 352" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round"/>
+<line x1="456" y1="320" x2="584" y2="320" stroke="#fff" stroke-width="10" stroke-linecap="round"/><g stroke="#fff" stroke-width="9" stroke-linecap="round"><line x1="474" y1="304" x2="474" y2="336"/><line x1="500" y1="302" x2="500" y2="338"/><line x1="526" y1="302" x2="526" y2="338"/><line x1="552" y1="302" x2="552" y2="338"/></g></g><!--/front--></svg>
