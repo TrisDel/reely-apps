@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798364417,
+ "serial": 1798399191,
  "apps": [
   {
    "id": "clocks",
@@ -540,12 +540,31 @@
    }
   },
   {
+   "id": "earthquakes",
+   "name": "Earthquakes",
+   "version": "1.0.0",
+   "reely": 11,
+   "about": "Where the earth shook",
+   "more": "The world's earthquakes of the past week on a map, how many there were each day, and each strong one with where it was and how deep. From the US Geological Survey, which measures them everywhere.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "earthquake.usgs.gov"
+   ],
+   "path": "apps/earthquakes/1.0.0",
+   "files": {
+    "app.json": "2e869b8b98e902f087baf697f8e552d5845087fde51eaa687e419e1536791d72",
+    "main.ts": "63c9d774baaa45e54b35cbc31814d2cf1dc93a6ecdd71231673cf2d92e880894",
+    "icon.png": "58a0f5fd5ec401f40c06f956396c2c225e6bc7a0003a3c58da2003b7ca6866bf"
+   }
+  },
+  {
    "id": "launches",
    "name": "Launches",
-   "version": "1.0.0",
-   "reely": 10,
+   "version": "1.1.0",
+   "reely": 11,
    "about": "Rockets going up",
-   "more": "The next rocket launches all over the world: when, where and what they carry, from The Space Devs. Allow its messages under Settings, and it tells you a few minutes before one lifts off.",
+   "more": "The next rocket launches all over the world: when, where (on a map) and what they carry, from The Space Devs. Allow its messages under Settings, and it tells you a few minutes before one lifts off.",
    "by": "reely",
    "licence": "MIT",
    "sites": [
@@ -553,10 +572,10 @@
     "digitaloceanspaces.com"
    ],
    "watch": 15,
-   "path": "apps/launches/1.0.0",
+   "path": "apps/launches/1.1.0",
    "files": {
-    "app.json": "9e2f039e8fc54a0e60914a4fb1ea3ebde8c91c18d5ce382fb4578142a1c772e4",
-    "main.ts": "2fd516cdcd7280b576122ad801328a479b7931ce05b1c1384e3f3b4401706f1f",
+    "app.json": "892334fe5fc2e18ec136e6a05cb884da06ead67a37a3f46eacd44db2aef3e412",
+    "main.ts": "c18b8b885bec4d4658be19523c005d63e009aff5dac4a3b16bd560bd67d4fc22",
     "icon.png": "cbe3cd65c148383dd0356cc40455fb1ca19fb82eb9508dd67af2d5b7888ce3c1"
    }
   },
