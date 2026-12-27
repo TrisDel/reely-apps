@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798354763,
+ "serial": 1798357241,
  "apps": [
   {
    "id": "mlb",
@@ -96,6 +96,46 @@
     "app.json": "a8315f84e73754d470bd39122615a6ce5a8a34690ccec4049baf9bf9414092de",
     "main.ts": "91465bac62b22da8a1facd929f4634146dbfd7ded675a4906e3b982b89dd2c0e",
     "icon.png": "349efe033c10cfe2684e8a6d79065759d29deb3431bcca565fe06383dcaec102"
+   }
+  },
+  {
+   "id": "podcasts",
+   "name": "Podcasts",
+   "version": "1.0.0",
+   "reely": 7,
+   "about": "Listen on your TV",
+   "more": "Find any podcast and listen to it on your TV, with the newest episode first. What's popular comes from Apple's podcast charts; the episodes come straight from each podcast's own feed.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "itunes.apple.com",
+    "rss.marketingtools.apple.com",
+    "mzstatic.com"
+   ],
+   "path": "apps/podcasts/1.0.0",
+   "files": {
+    "app.json": "828027b62c5b07526d66e56dc3ecd53d5dfa35a4a530bf3763b2472927d9d296",
+    "main.ts": "3a95216e6e962ca000dacc5034ca10b38c67b405945e5e599da58d8c51a8ab7f",
+    "icon.png": "262c736e89ce0f36f8a1892b1001a4823b1af984a6976f7be9e0d4dccb46741f"
+   }
+  },
+  {
+   "id": "radio",
+   "name": "Radio",
+   "version": "1.0.0",
+   "reely": 7,
+   "about": "Stations from all over",
+   "more": "Tens of thousands of radio stations from all over the world, from the list that the volunteers of Radio Browser keep. Search for a station, or listen to what's popular.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "radio-browser.info"
+   ],
+   "path": "apps/radio/1.0.0",
+   "files": {
+    "app.json": "b4ad1631d49ad1800a6433a7dd65375cd264e08300ddfe837ac9bf02908256ba",
+    "main.ts": "909a1bd17f684004c9e0cb4143c41e8ba1a230ac38f93f5d9e975b4556f244a4",
+    "icon.png": "36111ee3269988df2d1b4f93f3bb880fc8c399b63b1e4559265228cc313f6242"
    }
   },
   {
