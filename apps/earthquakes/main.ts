@@ -24,6 +24,13 @@ async function quakes(which: string): Promise<Quake[]> {
   return good;
 }
 
+// Where on a map: the map can't show the poles beyond 85°, and a longitude
+// past 180 is brought back round the world.
+function spot(q: Quake): { lat: number; lon: number } | null {
+  const [lon, lat] = q.geometry.coordinates;
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85) return null;
+  return { lat, lon: ((lon + 540) % 360) - 180 };
+}
 const mag = (q: Quake) => (q.properties.mag ?? 0).toFixed(1);
 // "45 km SW of Ishikawa, Japan" → "Ishikawa, Japan" for a title; the rest stays in the text.
 const place = (q: Quake) => (q.properties.place ?? "Somewhere at sea").replace(/^[\d.]+ km [NSEW]{1,3} of /, "");
@@ -72,7 +79,7 @@ async function week(): Promise<Page> {
     facts: [`${all.length} earthquakes`, "4.5 and stronger"],
     text: top ? `The strongest was ${mag(top)}, ${place(top)}, ${ago(top.properties.time)}.` : undefined,
     read: [
-      { map: { lat: 15, lon: 150, zoom: 2, pins: strongest.map((q) => ({ lat: q.geometry.coordinates[1], lon: q.geometry.coordinates[0], label: mag(q) })),
+      { map: { lat: 15, lon: 150, zoom: 2, pins: strongest.flatMap((q) => { const p = spot(q); return p ? [{ ...p, label: mag(q) }] : []; }),
                caption: "The 50 strongest of the past week. Most lie along the edges of the Pacific, where the plates of the earth's crust meet." } },
       { heading: "The strongest" },
       ...strongest.slice(0, 10).map((q): Block => ({ link: `${mag(q)}, ${place(q)}, ${ago(q.properties.time)}`, id: q.id })),
@@ -118,10 +125,11 @@ async function days(): Promise<Page> {
 async function quake(id: string): Promise<Page> {
   const q = (await quakes("4.5_week")).find((x) => x.id === id) ?? (await quakes("2.5_week")).find((x) => x.id === id);
   if (!q) throw new Say("This earthquake isn't in the past week any more.");
-  const [lon, lat, depth] = q.geometry.coordinates;
+  const depth = q.geometry.coordinates[2];
   const m = q.properties.mag ?? 0;
+  const p = spot(q);
   const read: Block[] = [
-    { map: { lat, lon, zoom: m >= 6 ? 5 : 6, pins: [{ lat, lon, label: mag(q) }], caption: q.properties.place ?? undefined } },
+    ...(p ? [{ map: { ...p, zoom: m >= 6 ? 5 : 6, pins: [{ ...p, label: mag(q) }], caption: q.properties.place ?? undefined } }] : []),
     { heading: "When and where" },
     { text: `${when(q.properties.time)}, ${ago(q.properties.time)}. ${q.properties.place ? `It was ${q.properties.place}` : "It was at sea"}, about ${Math.round(depth)} km under the surface.` },
   ];
