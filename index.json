@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798284207,
+ "serial": 1798354763,
  "apps": [
   {
    "id": "mlb",
@@ -96,6 +96,26 @@
     "app.json": "a8315f84e73754d470bd39122615a6ce5a8a34690ccec4049baf9bf9414092de",
     "main.ts": "91465bac62b22da8a1facd929f4634146dbfd7ded675a4906e3b982b89dd2c0e",
     "icon.png": "349efe033c10cfe2684e8a6d79065759d29deb3431bcca565fe06383dcaec102"
+   }
+  },
+  {
+   "id": "wiki-reader",
+   "name": "Wiki Reader",
+   "version": "1.0.0",
+   "reely": 6,
+   "about": "Wikipedia on your TV",
+   "more": "Today's article, what many people read, and what happened on this day, from the English Wikipedia. Read it from the couch, and search for anything.",
+   "by": "reely",
+   "licence": "MIT",
+   "sites": [
+    "en.wikipedia.org",
+    "wikimedia.org"
+   ],
+   "path": "apps/wiki-reader/1.0.0",
+   "files": {
+    "app.json": "1e66329d2d43fd58680029c7dcd229efa598a90ef68571d7af0ac5bcaf261c43",
+    "main.ts": "a31a5fa212e633853775a8072ff9ed004f9a84c1e44f37c36ebe414b3348e0ae",
+    "icon.png": "667479eec70a56629eccd7aad69e102253348fc542e5418d4fbf334a86491498"
    }
   },
   {
