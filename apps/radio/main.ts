@@ -31,7 +31,8 @@ async function* home(): AsyncGenerator<Row[]> {
   const rows: (Row | null)[] = wanted.map(() => null);
   // Each row as soon as it's there, in its own place.
   const asked = wanted.map(([title, get], i) =>
-    get().then((items) => { if (items.length) rows[i] = { title, items }; }).catch(() => {})
+    get().then((items) => { if (items.length) rows[i] = { title, items }; else console.log(`Radio Browser has no stations for "${title}"`); })
+      .catch((e) => console.log(`"${title}": ${e}`))
   );
   for (const one of asked) {
     await one;
