@@ -1,6 +1,6 @@
 {
  "format": 1,
- "serial": 1798403456,
+ "serial": 1798409684,
  "apps": [
   {
    "id": "clocks",
@@ -561,8 +561,8 @@
   {
    "id": "launches",
    "name": "Launches",
-   "version": "1.1.0",
-   "reely": 11,
+   "version": "1.2.0",
+   "reely": 12,
    "about": "Rockets going up",
    "more": "The next rocket launches all over the world: when, where (on a map) and what they carry, from The Space Devs. Allow its messages under Settings, and it tells you a few minutes before one lifts off.",
    "by": "reely",
@@ -572,10 +572,10 @@
     "digitaloceanspaces.com"
    ],
    "watch": 15,
-   "path": "apps/launches/1.1.0",
+   "path": "apps/launches/1.2.0",
    "files": {
-    "app.json": "892334fe5fc2e18ec136e6a05cb884da06ead67a37a3f46eacd44db2aef3e412",
-    "main.ts": "c18b8b885bec4d4658be19523c005d63e009aff5dac4a3b16bd560bd67d4fc22",
+    "app.json": "4657d87e05c93b0fd3ceff831a8c22f5a480adeb5fc0dfc1ed135c8ad0110772",
+    "main.ts": "64f98fba6bfd298e1cc57e660ca616e61813ffcb2ac54e29455848837a624986",
     "icon.png": "cbe3cd65c148383dd0356cc40455fb1ca19fb82eb9508dd67af2d5b7888ce3c1"
    }
   },
@@ -695,8 +695,8 @@
   {
    "id": "podcasts",
    "name": "Podcasts",
-   "version": "1.2.0",
-   "reely": 8,
+   "version": "1.3.0",
+   "reely": 12,
    "about": "Listen on your TV",
    "more": "Find any podcast and listen to it on your TV, with the newest episode first. What's popular comes from Apple's podcast charts; the episodes come straight from each podcast's own feed.",
    "by": "reely",
@@ -772,10 +772,10 @@
      ]
     }
    ],
-   "path": "apps/podcasts/1.2.0",
+   "path": "apps/podcasts/1.3.0",
    "files": {
-    "app.json": "f4f39cd0c665e6568ea3e66dbabbda46b1f173db82c2e3233e962a862625725a",
-    "main.ts": "d21ffff78dbb7e0841ff873da1460e4ade10e587e6264df89e69d2f8dbd7d34e",
+    "app.json": "76eb0c55967c53e4c5765baa4da6706fe1c60d51d1538da37679d5f43d8e99fc",
+    "main.ts": "9f8e59520593cf25b6ab6f8a1b2b00575bce31873b2225e30816d461f21443c6",
     "icon.png": "262c736e89ce0f36f8a1892b1001a4823b1af984a6976f7be9e0d4dccb46741f"
    }
   },
@@ -925,8 +925,8 @@
   {
    "id": "wiki-reader",
    "name": "Wiki Reader",
-   "version": "1.0.0",
-   "reely": 6,
+   "version": "1.1.0",
+   "reely": 12,
    "about": "Wikipedia on your TV",
    "more": "Today's article, what many people read, and what happened on this day, from the English Wikipedia. Read it from the couch, and search for anything.",
    "by": "reely",
@@ -935,10 +935,10 @@
     "en.wikipedia.org",
     "wikimedia.org"
    ],
-   "path": "apps/wiki-reader/1.0.0",
+   "path": "apps/wiki-reader/1.1.0",
    "files": {
-    "app.json": "1e66329d2d43fd58680029c7dcd229efa598a90ef68571d7af0ac5bcaf261c43",
-    "main.ts": "a31a5fa212e633853775a8072ff9ed004f9a84c1e44f37c36ebe414b3348e0ae",
+    "app.json": "55ed8112ce771739cd2bde0825f2693af5720fc145327693e285743eff05b918",
+    "main.ts": "b6b2edc75b64c95ab46025775cd11f380bf436e6b1968d2004f2b4ed070f4f92",
     "icon.png": "667479eec70a56629eccd7aad69e102253348fc542e5418d4fbf334a86491498"
    }
   },
