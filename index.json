@@ -1,11 +1,11 @@
 {
  "format": 1,
- "serial": 1798409684,
+ "serial": 1798437004,
  "apps": [
   {
    "id": "clocks",
    "name": "Clocks",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "reely": 9,
    "about": "Time around the world",
    "more": "Four big clocks with the time in cities around the world, and the day it is there. Choose the cities under Settings.",
@@ -532,17 +532,17 @@
      "default": true
     }
    ],
-   "path": "apps/clocks/1.0.0",
+   "path": "apps/clocks/1.0.1",
    "files": {
-    "app.json": "72004f4153d17eb8768cf715453737f8bb9b12616f0d58f7c83702a9a3085b7d",
+    "app.json": "594597fc9660515e6fe67335df7c5f088c2626878b9232b2114e8e82e1658ac8",
     "main.ts": "983c030a98640c9de990cc13f6c6558f18db284784f843d29424dc9649f01ce7",
-    "icon.png": "153acf3dfc87a31b689c5bb171f1d31f2a3c6e8128061984c7c703b257e5d85e"
+    "icon.png": "f12061ad5752643b6287d09c0c93ef4dca123448e1aba9fb160e462a3b96da33"
    }
   },
   {
    "id": "earthquakes",
    "name": "Earthquakes",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "reely": 12,
    "about": "Where the earth shook",
    "more": "The world's earthquakes of the past week on a map, how many there were each day, and each strong one with where it was and how deep. From the US Geological Survey, which measures them everywhere.",
@@ -551,17 +551,17 @@
    "sites": [
     "earthquake.usgs.gov"
    ],
-   "path": "apps/earthquakes/1.1.0",
+   "path": "apps/earthquakes/1.1.1",
    "files": {
-    "app.json": "d26f8070f77f566448d5fde58647cd8a647319f2526980b06b0137a5e3a3a626",
+    "app.json": "335ec52e062f5f8e71f8dfb0eb26d6d8e7f3790a731038c13eac5d4ce2770148",
     "main.ts": "96820bcdd0f1d9c21a6e8ef421c3539eac6ab4df8765f028e69882cc1495bc17",
-    "icon.png": "58a0f5fd5ec401f40c06f956396c2c225e6bc7a0003a3c58da2003b7ca6866bf"
+    "icon.png": "3169ad723a74318c16fc6f92c42d2f38c88b6ff2031339e5fcc507edb7c6256e"
    }
   },
   {
    "id": "launches",
    "name": "Launches",
-   "version": "1.2.0",
+   "version": "1.2.1",
    "reely": 12,
    "about": "Rockets going up",
    "more": "The next rocket launches all over the world: when, where (on a map) and what they carry, from The Space Devs. Allow its messages under Settings, and it tells you a few minutes before one lifts off.",
@@ -572,34 +572,34 @@
     "digitaloceanspaces.com"
    ],
    "watch": 15,
-   "path": "apps/launches/1.2.0",
+   "path": "apps/launches/1.2.1",
    "files": {
-    "app.json": "4657d87e05c93b0fd3ceff831a8c22f5a480adeb5fc0dfc1ed135c8ad0110772",
+    "app.json": "426ad3a4e2c15ea21a12cd2c699c24dd9f9af73ae18b755c8acf2d47bbd8e641",
     "main.ts": "64f98fba6bfd298e1cc57e660ca616e61813ffcb2ac54e29455848837a624986",
-    "icon.png": "cbe3cd65c148383dd0356cc40455fb1ca19fb82eb9508dd67af2d5b7888ce3c1"
+    "icon.png": "c9a4119ff3934fe5fba3a6ef3b36d4a5a290020dbe3ddddb48b67a0ebf34a237"
    }
   },
   {
    "id": "memory",
    "name": "Memory",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "reely": 9,
    "about": "Find the pairs",
    "more": "The card game: turn over two cards at a time and find all the pairs. Play with the remote or a game controller. It remembers your best game.",
    "by": "reely",
    "licence": "MIT",
    "sites": [],
-   "path": "apps/memory/1.0.0",
+   "path": "apps/memory/1.0.1",
    "files": {
-    "app.json": "b9a23310757b629f75000fe76101e482456f4553429839093dd8697642e9e491",
+    "app.json": "08e2eaffbfd48f26002ad64e2da47ca98456bb77a6be4b9b7b5f043d421d75e2",
     "main.ts": "7f6e5c7bf02b89d2de7d7dfffc9a07f3af891dd291478fe1efbf9b0ef6191f75",
-    "icon.png": "69e5aba5923f1e1c8e9c6b05bd0e24b0fae383c87316f24eedff5cdd837290d8"
+    "icon.png": "92bdba1bc1f0d89b661d7e1a86c1dbe8f5dba0c5646d25ed8a4f6d0c45ab78f5"
    }
   },
   {
    "id": "mlb",
    "name": "MLB",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "reely": 4,
    "about": "Baseball highlights",
    "more": "The highlights of every game, day by day, without the score. In the winter, when nobody plays, it shows the newest videos instead. They come from the MLB's channel on YouTube.",
@@ -608,17 +608,17 @@
    "sites": [
     "youtube.com"
    ],
-   "path": "apps/mlb/1.0.0",
+   "path": "apps/mlb/1.0.1",
    "files": {
-    "app.json": "fc71a9b87e5eca8f9b74e3ba1ce1729e992e3f844bd9f4fe217dc8e192583620",
+    "app.json": "9fda5b0f627484c52be0ec8c08b9b41a20f8cbf83a3367c52d58fdc364e7089a",
     "main.ts": "fba333b008bc7d3d6a939fd9a60895d291acfdfeb59d6fc7b1fd9c857d5b3b9d",
-    "icon.png": "732e0e1c867dc71d567e2df4c2e96f5d1e5d63d94b702bc07c41d02d50f32c40"
+    "icon.png": "c96cbd54b4622cd4efce4d2da17b4c9601605b1f026dbeb109f32c14a3c4633e"
    }
   },
   {
    "id": "nba",
    "name": "NBA",
-   "version": "1.1.1",
+   "version": "1.1.2",
    "reely": 3,
    "about": "Short game recaps",
    "more": "Every game of the last few evenings in two or three minutes, or the whole evening in one video. It never shows the score. The videos come from the NBA's channel on YouTube.",
@@ -627,17 +627,17 @@
    "sites": [
     "youtube.com"
    ],
-   "path": "apps/nba/1.1.1",
+   "path": "apps/nba/1.1.2",
    "files": {
-    "app.json": "68aa5ed549476bee51804fe88e47a850b7e2bf5d56b0f067204f16efe52dee0f",
+    "app.json": "25eefff7e7508f851e36e9b09d589c4f564fdaf966f443913e4151fd1333d19a",
     "main.ts": "7b3080ad2fa6900efaaf31f49a66df0c5c4a196f92f2b584d59c379ff799ac5f",
-    "icon.png": "f846c688651e0b8567b5a01e844f1c049c89b3ba5cc8b45a48e54cb09a3e617a"
+    "icon.png": "6537de070541903f50d52aa168d32e1f51c5cddb122c5aac730cb33086152916"
    }
   },
   {
    "id": "nfl",
    "name": "NFL",
-   "version": "1.1.1",
+   "version": "1.1.2",
    "reely": 3,
    "about": "Game highlights",
    "more": "The highlights of every game, week by week. It never shows the score. The videos come from the NFL's channel on YouTube.",
@@ -646,17 +646,17 @@
    "sites": [
     "youtube.com"
    ],
-   "path": "apps/nfl/1.1.1",
+   "path": "apps/nfl/1.1.2",
    "files": {
-    "app.json": "a3dade2890b759d82efcd54932521261b5fbad7e9892cfe00cbecb0cc5491a47",
+    "app.json": "59185f9d738a29003d0b21658e9ce51b5aebedd86f5c38fab8d140acdea887ef",
     "main.ts": "c29d665af1828ef538e5d2453f81d2ecd83b20df0d645aefb4822201dcd9b2bb",
-    "icon.png": "b1196ef1f2d137da1ec88f4624eb44ec31b9de32f0be82a13f31dd1dd05913c2"
+    "icon.png": "6ee7db86d3992367dbe870ee2be7a76b7f07c99cb53e4fb73a1629c724c95908"
    }
   },
   {
    "id": "old-films",
    "name": "Old Films",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "reely": 1,
    "about": "Free, from long ago",
    "more": "Silent films, comedies and thrillers from the Internet Archive, free to watch. No account needed.",
@@ -665,17 +665,17 @@
    "sites": [
     "archive.org"
    ],
-   "path": "apps/old-films/1.0.0",
+   "path": "apps/old-films/1.0.1",
    "files": {
-    "app.json": "752cb2bc2bfb4363d42fda245b5b3d15919727f3d50500b318723356dae30699",
+    "app.json": "c123ef70ab6ace738e16f772ac126acf4751bf7418a1c22cb7933862b8d27188",
     "main.ts": "96f6b8ee4906840a368bff36f468b61c9522770c3e183b7f8540dbc71c72d160",
-    "icon.png": "011b0deaac7fdf8859d49fa82bd6b76a4ad9879d3d126dfaae9166cca7ef44ea"
+    "icon.png": "59fa28e69b052d300c12c04c0b63d0b997d21080e443f3cb27cc49884941a38b"
    }
   },
   {
    "id": "peertube",
    "name": "PeerTube",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "reely": 5,
    "about": "Free videos, no ads",
    "more": "Videos from hundreds of free sites that people and groups run themselves. Search them all at once and follow channels, without an account.",
@@ -685,17 +685,17 @@
     "sepiasearch.org"
    ],
    "follow": true,
-   "path": "apps/peertube/1.1.0",
+   "path": "apps/peertube/1.1.1",
    "files": {
-    "app.json": "4d8a2c538e42a5141c0ff8fe304ad3473e87327fe66dd8cc4210f745442edeaf",
+    "app.json": "269e2c238d720bc59ccb8b1cd3cc796d7d8fb00b186d404361d36bb5d147e142",
     "main.ts": "d1bf5776c2b2dab13e633bc536d8cd5f5cafc08141a36fe1300e40d14cbd3e13",
-    "icon.png": "349efe033c10cfe2684e8a6d79065759d29deb3431bcca565fe06383dcaec102"
+    "icon.png": "6441ff903ef9b9274afe27ebfa5d7bee1db58b3579cc9c53b828363ed79948a0"
    }
   },
   {
    "id": "podcasts",
    "name": "Podcasts",
-   "version": "1.3.0",
+   "version": "1.3.1",
    "reely": 12,
    "about": "Listen on your TV",
    "more": "Find any podcast and listen to it on your TV, with the newest episode first. What's popular comes from Apple's podcast charts; the episodes come straight from each podcast's own feed.",
@@ -772,17 +772,17 @@
      ]
     }
    ],
-   "path": "apps/podcasts/1.3.0",
+   "path": "apps/podcasts/1.3.1",
    "files": {
-    "app.json": "76eb0c55967c53e4c5765baa4da6706fe1c60d51d1538da37679d5f43d8e99fc",
+    "app.json": "047fab74ce3780214b6e25a0345cbb0d2e855a0905a63336844339e9700b4daa",
     "main.ts": "9f8e59520593cf25b6ab6f8a1b2b00575bce31873b2225e30816d461f21443c6",
-    "icon.png": "262c736e89ce0f36f8a1892b1001a4823b1af984a6976f7be9e0d4dccb46741f"
+    "icon.png": "8e574874652f320171a47cc94bf09ef22ead8191e8c96a3f5b6c337d2387024e"
    }
   },
   {
    "id": "radio",
    "name": "Radio",
-   "version": "1.3.0",
+   "version": "1.3.1",
    "reely": 12,
    "about": "Stations from all over",
    "more": "Tens of thousands of radio stations from all over the world, from the list that Radio Browser's volunteers keep. Search for a station or a kind of music, or say \"Okay Nabu, ask Radio to play jazz\".",
@@ -915,17 +915,17 @@
      "default": true
     }
    ],
-   "path": "apps/radio/1.3.0",
+   "path": "apps/radio/1.3.1",
    "files": {
-    "app.json": "80364dade34ef967409253ecccdd396268773de0c79fe90cd2789cf6edbd111b",
+    "app.json": "6e876f17ef0813003265515690dfd651dcafb37976de13df734bc777d06208a7",
     "main.ts": "6aaee457615f4cffcec6943d2578b690383c9f27b2268079de212a9907a698da",
-    "icon.png": "36111ee3269988df2d1b4f93f3bb880fc8c399b63b1e4559265228cc313f6242"
+    "icon.png": "68d38c0877928719c5b3d0b66d8c02cd25602b0211f991b8e48a55e74dddc48c"
    }
   },
   {
    "id": "wiki-reader",
    "name": "Wiki Reader",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "reely": 12,
    "about": "Wikipedia on your TV",
    "more": "Today's article, what many people read, and what happened on this day, from the English Wikipedia. Read it from the couch, and search for anything.",
@@ -935,17 +935,17 @@
     "en.wikipedia.org",
     "wikimedia.org"
    ],
-   "path": "apps/wiki-reader/1.1.0",
+   "path": "apps/wiki-reader/1.1.1",
    "files": {
-    "app.json": "55ed8112ce771739cd2bde0825f2693af5720fc145327693e285743eff05b918",
+    "app.json": "2a71ebce1d9c7760fb0829da9e6887c8e26789006cc2f8c85abb9cda9dd9e63b",
     "main.ts": "b6b2edc75b64c95ab46025775cd11f380bf436e6b1968d2004f2b4ed070f4f92",
-    "icon.png": "667479eec70a56629eccd7aad69e102253348fc542e5418d4fbf334a86491498"
+    "icon.png": "3f8cf9843a6051f032faba98c8f122b7f4ca518d7ba0a31f0a113e111dc5a6d5"
    }
   },
   {
    "id": "youtube",
    "name": "YouTube",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "reely": 5,
    "about": "Videos and channels",
    "more": "Search YouTube and follow channels without an account. New videos from the channels you follow are on the first page.",
@@ -955,11 +955,11 @@
     "youtube.com"
    ],
    "follow": true,
-   "path": "apps/youtube/1.0.0",
+   "path": "apps/youtube/1.0.1",
    "files": {
-    "app.json": "1b47fcf3694daae5c9b0c9a91b167ac7874106b54a832fef9a6f4e329e50ff3d",
+    "app.json": "82d832d57b6aed54ac40e40bdb8c5de2465210a5328fbb8cd9740a137bb49de7",
     "main.ts": "c23ea03f85c5323680839102c63481e4576ab98cc5e0f3cc3f900e1f5068c62d",
-    "icon.png": "c9c98109ef71f4040354877d0ed36755508c073d72cf7b98c4ef1b251f596f77"
+    "icon.png": "26bd77e50db199c4827c7928cea726f734cb55a823fb23167f01bc851c515691"
    }
   }
  ],
