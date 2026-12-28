@@ -34,7 +34,12 @@ request with only `apps/my-app/` in it.
 | `main.ts` | what it does; one file, imports only `"reely"` |
 | `icon.png` | its tile: 1040 × 640, rounded corners (132 px), see-through outside them |
 
-`tools/icon.py` makes the tile from two colours and a simple SVG drawing.
+`tools/icon.py` makes the tile from two colours and a simple SVG drawing,
+in the same style as reely's own tiles: light from the top left, the drawing
+standing off the tile on a soft shadow, and a light edge. Draw it mostly in
+white, with a detail or two in a darker shade of the tile's colour, and keep
+the drawing as `tools/icons/<id>.svg` with its colours in
+`tools/icons/tiles.json`, so the tile can be made again.
 
 `app.json`, every field:
 
